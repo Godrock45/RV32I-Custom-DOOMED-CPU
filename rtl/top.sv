@@ -162,7 +162,7 @@ module top_wire(
             end 
             else begin
                 mem_alu_res<=ex_alu_res;   mem_rd2 <=fwd_rd2;
-                mem_pc_plus4<=ex_pc_plus4;  mem_rd<=ex_rd;
+                mem_pc_plus4<=ex_pc_plus4;  mem_rd<=ex_rd;  mem_MemRead<=ex_MemRead;
                 mem_funct3<=ex_funct3;  mem_RegWrite<=ex_RegWrite; mem_MemWrite<=ex_MemWrite;
                 mem_MemToReg<=ex_MemToReg; mem_Jump<=ex_Jump;
             end
