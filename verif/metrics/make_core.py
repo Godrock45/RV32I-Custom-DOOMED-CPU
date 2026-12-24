@@ -26,7 +26,8 @@ import os, re, shutil, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 RTL = os.path.normpath(os.path.join(HERE, "..", "..", "rtl"))
 VARIANTS = ("baseline", "narrow_flush", "noreset", "combo")
-MODULES = ("ALU", "PC", "control", "cmp", "decoder", "registers", "load_extend", "forward", "hazard")
+MODULES = ("ALU", "PC", "control", "cmp", "decoder", "registers", "load_extend", "forward", "hazard",
+           "bp")   # *** branch predictor
 
 NARROW = '''    // IF/ID -- data holds on stall; only the instruction word is squashed on flush
     always_ff @(posedge clk) begin
@@ -40,6 +41,11 @@ NARROW = '''    // IF/ID -- data holds on stall; only the instruction word is sq
         if (rst || flush) id_instr <= 32'd0;
         else if (!stall)  id_instr <= if_instr;
     end
+    // *** prediction: squashed with the instruction, held on stall
+    always_ff @(posedge clk) begin
+        if (rst || flush) begin id_pred_taken <= 0; id_pred_target <= 0; end
+        else if (!stall)  begin id_pred_taken <= if_pred_taken; id_pred_target <= if_pred_target; end
+    end
 
     // ID/EX data -- never flushed: a bubble's data is dead because its control bits are 0
     always_ff @(posedge clk) begin
@@ -47,19 +53,24 @@ NARROW = '''    // IF/ID -- data holds on stall; only the instruction word is sq
             ex_pc<=0; ex_pc_plus4<=0; ex_rd1<=0; ex_rd2<=0; ex_imm<=0;
             ex_rs1<=0; ex_rs2<=0; ex_rd<=0; ex_funct3<=0;
             ex_AluCtrl<=0; ex_AluSrc<=0; ex_AluSrcA<=0;
+            ex_pred_target<=0; ex_target_ok<=0;   // ***
         end else begin
             ex_pc<=id_pc; ex_pc_plus4<=id_pc_plus4; ex_rd1<=id_rd1; ex_rd2<=id_rd2; ex_imm<=id_imm;
             ex_rs1<=id_rs1; ex_rs2<=id_rs2; ex_rd<=id_rd; ex_funct3<=id_funct3;
             ex_AluCtrl<=id_AluCtrl; ex_AluSrc<=id_AluSrc; ex_AluSrcA<=id_AluSrcA;
+            ex_pred_target<=id_pred_target;   // *** dead unless ex_pred_taken
+            ex_target_ok<=id_target_ok;       // *** dead unless ex_pred_taken
         end
     end
     // ID/EX control -- only the side-effecting bits are squashed on flush/stall
     always_ff @(posedge clk) begin
         if (rst || flush || stall) begin
             ex_RegWrite<=0; ex_MemRead<=0; ex_MemWrite<=0; ex_MemToReg<=0; ex_Branch<=0; ex_Jump<=0;
+            ex_pred_taken<=0;   // *** a bubble must not look like a wrong guess
         end else begin
             ex_RegWrite<=id_RegWrite; ex_MemRead<=id_MemRead; ex_MemWrite<=id_MemWrite;
             ex_MemToReg<=id_MemToReg; ex_Branch<=id_Branch; ex_Jump<=id_Jump;
+            ex_pred_taken<=id_pred_taken;   // ***
         end
     end
 

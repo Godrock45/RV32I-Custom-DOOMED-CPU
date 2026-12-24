@@ -11,9 +11,7 @@ python gen_demo.py
 rm -f demo.vvp
 iverilog -g2012 -o demo.vvp \
     ROM_demo.sv tb_wave.sv \
-    ../rtl/ALU.sv ../rtl/PC.sv ../rtl/control.sv ../rtl/cmp.sv \
-    ../rtl/data_mem.sv ../rtl/decoder.sv ../rtl/registers.sv \
-    ../rtl/load_extend.sv ../rtl/forward.sv ../rtl/hazard.sv ../rtl/top.sv \
+    $(ls ../rtl/*.sv | grep -v '/ROM.sv') \
     2>&1 | grep -v "sorry:" || true
 
 test -f demo.vvp || { echo "COMPILE FAILED"; exit 1; }

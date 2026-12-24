@@ -50,6 +50,12 @@ module top_wire(
     logic [4:0] wb_rd;
     logic wb_RegWrite, wb_MemToReg, wb_Jump;
 
+    // branch prediction                                        // ***
+    logic if_pred_taken, id_pred_taken, ex_pred_taken;          // ***
+    logic [31:0] if_pred_target, id_pred_target, ex_pred_target;// ***
+    logic ex_taken, mispredict;                                 // ***
+    logic [31:0] ex_target;                                     // ***
+    logic id_target_ok, ex_target_ok;                           // *** target checked in ID, not EX
 
 
 
@@ -57,7 +63,10 @@ module top_wire(
 
 
 
-    PrgCo ad(.clk(clk),.rst(rst),.pc_en(~stall),.next_pc(next_pc),.pc(if_pc));
+
+    PrgCo ad(.clk(clk),.rst(rst),.pc_en(~stall|flush),.next_pc(next_pc),.pc(if_pc));   // *** was .pc_en(~stall): a redirect must win over a stall
+    bp bpu(.clk(clk),.rst(rst),.if_pc(if_pc),.pred_taken(if_pred_taken),.pred_target(if_pred_target),      // ***
+           .ex_pc(ex_pc),.ex_is_bj(ex_Branch^ex_Jump),.ex_taken(ex_taken),.ex_target(ex_target),.ex_pred_taken(ex_pred_taken)); // *** ^ not |: branch (10) and JAL (01) train, JALR (11) never does
     ROME dc(.PC(if_pc),.IR(if_instr));
     decoder tnt(.instruction(id_instr),.opcode(id_opcode),.imm(id_imm),.rd(id_rd),.rs1(id_rs1),.rs2(id_rs2),.funct7(id_funct7),.funct3(id_funct3));
     control pnp(.Opcode(id_opcode),.funct3(id_funct3),.funct7(id_funct7),.RegWrite(id_RegWrite),.AluSrc(id_AluSrc),.MemRead(id_MemRead),.MemWrite(id_MemWrite),.AluCtrl(id_AluCtrl),.Branch(id_Branch),.Jump(id_Jump),.AluSrcA(id_AluSrcA),.MemToReg(id_MemToReg));
@@ -75,16 +84,22 @@ module top_wire(
 
     //transitions
     assign if_pc_plus4 = if_pc + 32'd4;
+    // branch/JAL target is pc+imm, known here in ID. JALR's comes from a register, so never "ok". // ***
+    assign id_target_ok=!(id_Branch&id_Jump)&&((id_pc+id_imm)==id_pred_target);                // ***
     // IF/ID
     always_ff @(posedge clk) begin
         if(rst||flush) begin
             id_pc<=0;
             id_pc_plus4<=0;
             id_instr<=0;
+            id_pred_taken<=0;           // ***
+            id_pred_target<=0;          // ***
         end else if(!stall) begin
             id_pc<=if_pc;
             id_pc_plus4<=if_pc_plus4;
             id_instr<=if_instr;
+            id_pred_taken<=if_pred_taken;   // ***
+            id_pred_target<=if_pred_target; // ***
     end
     end
 
@@ -95,6 +110,8 @@ module top_wire(
             ex_rs2<=0;ex_rd<=0;ex_funct3<=0;ex_AluCtrl<=0;ex_RegWrite<=0;
             ex_AluSrc<=0;ex_AluSrcA<=0;ex_MemRead<=0;ex_MemWrite<=0; ex_MemToReg<=0;
             ex_Branch<=0;ex_Jump<=0;
+            ex_pred_taken<=0; ex_pred_target<=0;    // ***
+            ex_target_ok<=0;                        // ***
         end
         else begin
             ex_pc<=id_pc;    ex_pc_plus4<=id_pc_plus4;
@@ -105,6 +122,8 @@ module top_wire(
             ex_AluSrcA<=id_AluSrcA; ex_MemRead<=id_MemRead;
             ex_MemWrite<=id_MemWrite;   ex_MemToReg<=id_MemToReg;
             ex_Branch<=id_Branch;   ex_Jump<=id_Jump;
+            ex_pred_taken<=id_pred_taken;   ex_pred_target<=id_pred_target;    // ***
+            ex_target_ok<=id_target_ok;                                         // ***
         end
         end
 
@@ -125,31 +144,47 @@ module top_wire(
         assign ex_opB=ex_AluSrc?ex_imm:fwd_rd2;
         
 
-        always_comb begin
-            unique case({ex_Branch,ex_Jump})
-                2'b01:
-                    next_pc=ex_alu_res;
-                2'b10:
-                    next_pc=ex_cmp?ex_alu_res:if_pc_plus4;
-                2'b11:
-                    next_pc=ex_alu_res&~32'd1;
-                default:
-                    next_pc=if_pc_plus4;
-            endcase
-        end
-        
-        always_comb begin
-            unique case({ex_Branch,ex_Jump})
-                2'b01:
-                    flush=1'b1;
-                2'b10:
-                    flush=ex_cmp;
-                2'b11:
-                    flush=1'b1;
-                default:
-                    flush=1'b0;        
-            endcase
-        end
+        // *** OLD next-PC and flush, replaced by the predictor version below. Delete once you're happy.
+        // always_comb begin
+        //     unique case({ex_Branch,ex_Jump})
+        //         2'b01:
+        //             next_pc=ex_alu_res;
+        //         2'b10:
+        //             next_pc=ex_cmp?ex_alu_res:if_pc_plus4;
+        //         2'b11:
+        //             next_pc=ex_alu_res&~32'd1;
+        //         default:
+        //             next_pc=if_pc_plus4;
+        //     endcase
+        // end
+        //
+        // always_comb begin
+        //     unique case({ex_Branch,ex_Jump})
+        //         2'b01:
+        //             flush=1'b1;
+        //         2'b10:
+        //             flush=ex_cmp;
+        //         2'b11:
+        //             flush=1'b1;
+        //         default:
+        //             flush=1'b0;
+        //     endcase
+        // end
+
+        // what actually happened in EX                                                 // ***
+        assign ex_taken=ex_Jump|(ex_Branch&ex_cmp);                                     // ***
+        assign ex_target=(ex_Branch&ex_Jump)?(ex_alu_res&~32'd1):ex_alu_res;            // *** JALR clears bit 0
+        // wrong direction, or right direction to the wrong place (JALR, stale entry)   // ***
+        // *** was (ex_taken!=ex_pred_taken)||(ex_taken&&ex_target!=ex_pred_target): that 32-bit compare after the ALU cost 32% Fmax
+        assign mispredict=(ex_taken!=ex_pred_taken)||(ex_taken&&!ex_target_ok);             // ***
+        assign flush=mispredict;                                                        // *** flush now means "guessed wrong", not "taken"
+
+        always_comb begin                                                               // ***
+            if(mispredict)                                                              // ***
+                next_pc=ex_taken?ex_target:ex_pc_plus4;                                 // *** not if_pc_plus4: fetch already moved past the branch
+            else                                                                        // ***
+                next_pc=if_pred_taken?if_pred_target:if_pc_plus4;                       // ***
+        end                                                                             // ***
 
 
         // -----EX/MEM-----
@@ -162,7 +197,7 @@ module top_wire(
             end 
             else begin
                 mem_alu_res<=ex_alu_res;   mem_rd2 <=fwd_rd2;
-                mem_pc_plus4<=ex_pc_plus4;  mem_rd<=ex_rd;
+                mem_pc_plus4<=ex_pc_plus4;  mem_rd<=ex_rd;  mem_MemRead<=ex_MemRead;
                 mem_funct3<=ex_funct3;  mem_RegWrite<=ex_RegWrite; mem_MemWrite<=ex_MemWrite;
                 mem_MemToReg<=ex_MemToReg; mem_Jump<=ex_Jump;
             end

@@ -95,7 +95,6 @@ end
 
 
 
-//Wrong: taken = Branch & comparator_result → this fires the comparator on JALR (11) too, and you're back to the garbage-rs2 bug.
-//Right: taken = (Branch & ~Jump) & comparator_result, or better, a clean case({Branch,Jump})
+
 
 endmodule
