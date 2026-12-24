@@ -58,6 +58,14 @@ deliberately not covered.
 
 ---
 
+## riscv-tests
+
+| file | produced by | contents |
+|---|---|---|
+| `riscv_tests.txt` | `verif/riscv-tests/run_rvtests.py` | one line per `rv32ui` program: **41 / 43** pass. `fence_i` and `ma_data` fail by design. |
+
+---
+
 ## Metrics
 
 | file | produced by | contents |

@@ -6,12 +6,13 @@ A 32-bit RISC-V processor written from scratch in SystemVerilog, built toward ru
 |---|---|---|---|---|
 | DOOMED RV32I Datapath | `top_wire` in [`rtl/top.sv`](rtl/top.sv), 12 instances | RV32I, 37 instructions | 5-stage pipeline: IF ID EX MEM WB | v2.0-pipelined plus branch predictor, 2026-12-24 |
 
-**Status:** all 37 RV32I base integer instructions pass the directed test, 46/46 assertions at every padding level. The branch predictor passes its 10 corner-case programs.
-**Next:** toolchain, `riscv-tests`, memory map and framebuffer, then DOOM.
+**Status:** all 37 RV32I base integer instructions pass the directed test, 46/46 assertions at every padding level. The branch predictor passes its 10 corner-case programs. The core passes 41 of the 43 official `riscv-tests` `rv32ui` programs; the two it misses test self-modifying code (`fence_i`) and misaligned access (`ma_data`), which this core leaves out by design.
+**Next:** memory map and framebuffer, then DOOM.
 
 ```
 rtl/       13 SystemVerilog modules: the processor
 verif/     self-checking test harness; verif/bp/ tests the branch predictor;
+           verif/riscv-tests/ runs the official rv32ui suite;
            verif/metrics/ measures CPI, Fmax and area
 results/   archived pass/fail tables, CPI and synthesis results
 docs/      architecture reference, test plan, status and roadmap, metrics
@@ -175,7 +176,7 @@ Why the wiring looks the way it does, and what each choice costs.
 
 **FENCE, ECALL and EBREAK pass through as no-ops.** `control` leaves all nine outputs at 0 for opcodes `0001111` and `1110011`. FENCE is correct as a no-op on an in-order core with no caches.
 
-*Room to grow:* EBREAK is the planned halt for `riscv-tests`. `halt` is tied to 0 today.
+*Room to grow:* `halt` is tied to 0 today. `riscv-tests` does not need it, because each test reports by storing to an address the testbench watches. Compiled programs will want EBREAK as a halt.
 
 ### Datapath
 
@@ -379,8 +380,8 @@ The forwarding muxes are an `always_comb` block, lines 130–141. The branch che
 Things in the code that look unfinished or wrong, most urgent first.
 
 1. **The debug ports are tied to 0.** `bug` [`top.sv:225-230`](rtl/top.sv#L225-L230). `tb_check.sv` prints `FINAL PC` from `dbg_pc`, so it always shows `00000000`. `tb_wave.sv` and `tb_basic.sv` log commits only when `dbg_reg_we` is 1, so the pipelined build logs nothing. Driving them from `wb_RegWrite`, `wb_rd` and `wb_data` would restore the commit log.
-2. **ECALL and EBREAK run as no-ops, and `halt` is 0.** `gap` [`control.sv:50-52`](rtl/control.sv#L50-L52) leaves every output at 0 for opcode `1110011`. `riscv-tests` needs a clean stop, and [`STATUS.md`](docs/STATUS.md) plans EBREAK as the halt.
-3. **Misaligned stores are dropped without a trace.** `gap` [`data_mem.sv:20-29`](rtl/data_mem.sv#L20-L29) skips SH with `addr[0] = 1` and SW with `addr[1:0] != 00`. There is no trap. Addresses past 1 KB wrap through `addr[9:2]`, and fetches past 64 KB wrap through `PC[15:2]`.
+2. **ECALL and EBREAK run as no-ops, and `halt` is 0.** `gap` [`control.sv:50-52`](rtl/control.sv#L50-L52) leaves every output at 0 for opcode `1110011`. `riscv-tests` works around this by reporting through a watched store, but compiled programs need a clean stop, and [`STATUS.md`](docs/STATUS.md) plans EBREAK as the halt.
+3. **Misaligned stores are dropped without a trace.** `gap` [`data_mem.sv:20-29`](rtl/data_mem.sv#L20-L29) skips SH with `addr[0] = 1` and SW with `addr[1:0] != 00`. There is no trap. Addresses past 1 KB wrap through `addr[9:2]`, and fetches past 64 KB wrap through `PC[15:2]`. This is why `ma_data` in `riscv-tests` fails.
 4. **MUL would decode as ADD.** `gap` `AluCtrl` only sees `funct7[5]`. The M extension, needed for DOOM, uses `funct7 = 0000001`, so `control` has to look at `funct7[0]` before MUL and DIV land.
 5. **Stores stall on a load they do not need yet.** `perf` [`hazard.sv:18`](rtl/hazard.sv#L18) compares `id_rs2` for stores, though store data is read in MEM. This costs 14% of cycles on `memcpy_naive`.
 6. **Flush and stall clear whole registers.** `perf` [`top.sv:91`](rtl/top.sv#L91) and [`top.sv:108`](rtl/top.sv#L108) clear every bit of IF/ID and ID/EX, about 353 flip-flops of fanout. Clearing only the control bits recovers the Fmax lost when the register-file reset goes.
@@ -412,6 +413,19 @@ cd verif/bp && python run_bp.py
 
 Use `py` instead of `python` if Windows opens the Microsoft Store.
 
+**Official `riscv-tests`** (`rv32ui`, 43 programs). Needs `riscv-none-elf-gcc` ([xPack](https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack/releases)) and a clone of the test sources:
+
+```sh
+git clone https://github.com/riscv-software-src/riscv-tests verif/riscv-tests/riscv-tests
+python verif/riscv-tests/run_rvtests.py
+```
+
+```
+41/43 passed, 0 unexpected failure(s)
+```
+
+`fence_i` needs stores to reach instruction memory, which this core keeps separate, and `ma_data` needs misaligned loads and stores. Both are expected to fail. The stock test environment needs CSRs and traps, so [`env/riscv_test.h`](verif/riscv-tests/env/riscv_test.h) replaces it: a test reports pass or fail by storing to `0xFFFFFFF0`, and [`tb_rvtests.sv`](verif/riscv-tests/tb_rvtests.sv) watches the MEM stage for that store. Per-test output is in [`results/riscv_tests.txt`](results/riscv_tests.txt).
+
 **Waveform demo** (30-instruction program):
 
 ```sh
@@ -435,6 +449,7 @@ Writes `verif/wave.vcd`. Open it in GTKWave, Surfer or VaporView. Signals worth 
 | `verif/tb_check.sv` | runs to completion and dumps all registers and memory |
 | `verif/tb_wave.sv` | same, plus VCD output |
 | `verif/check.py` | diffs simulator state against expectations |
+| `verif/riscv-tests/run_rvtests.py` | compiles and runs the official `rv32ui` suite |
 
 **Metrics:** CPI, Fmax, critical path and area, with the what-if builds, in [`docs/METRICS.md`](docs/METRICS.md). Reproduce them with the scripts in [`verif/metrics/`](verif/metrics/).
 
@@ -447,9 +462,9 @@ More docs: [architecture](docs/ARCHITECTURE.md) · [test plan](docs/TESTPLAN.md)
 - [x] Self-checking test harness, 46/46
 - [x] 5-stage pipeline: forwarding, load-use interlock, branch flush
 - [x] Branch prediction: 64-entry branch target buffer
-- [ ] Toolchain: `riscv-none-elf-gcc`, linker script, hex conversion
+- [x] Toolchain: `riscv-none-elf-gcc`, linker script, hex conversion
 - [ ] `ECALL` / `EBREAK` and minimal CSRs
-- [ ] `riscv-tests`: 40/40 `rv32ui`
+- [x] `riscv-tests`: 41/43 `rv32ui` (the two misses need features this core leaves out)
 - [ ] Differential co-simulation against Spike
 - [ ] M extension (`MUL` / `DIV`)
 - [ ] Memory map, framebuffer, timer, keyboard

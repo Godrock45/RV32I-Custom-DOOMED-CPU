@@ -240,7 +240,8 @@ Test coverage added alongside: a load-use pair (the one case forwarding cannot f
 and a back-to-back double write (verifies EX/MEM beats MEM/WB). Both were confirmed
 to fail when the corresponding logic is removed or inverted.
 
-Next: toolchain, `EBREAK` as a halt signal, then `riscv-tests`.
+Next: toolchain, `EBREAK` as a halt signal, then `riscv-tests`. (Since done: the
+toolchain and `riscv-tests`, 41/43. They did not need `EBREAK`.)
 
 **Not implemented:** `ECALL` and `EBREAK`, which need CSRs and trap handling.
 `FENCE` decodes as a no-op, which is spec-correct on a single-core in-order machine

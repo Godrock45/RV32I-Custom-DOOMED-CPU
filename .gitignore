@@ -14,3 +14,7 @@ verif/metrics/__pycache__/
 # --- editor / hook state ---
 .vscode/auto-commit.log
 .vscode/auto-commit.lock
+
+# --- riscv-tests: upstream clone and build output (harness files are tracked) ---
+verif/riscv-tests/riscv-tests/
+verif/riscv-tests/build/

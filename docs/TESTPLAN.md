@@ -228,8 +228,9 @@ including the `>=`-on-equal boundary for `BGE`/`BGEU`, and four not-taken cases.
 | Exhaustive operand coverage | this is a **directed** suite — one or two operand pairs per instruction, not a sweep |
 
 That last row is the real limitation. Directed tests only cover cases someone
-thought of. `riscv-tests` runs roughly 40 programs with far broader operand
-coverage per instruction, which is why it is the next verification step.
+thought of. `riscv-tests` covers that gap with 43 programs and far broader operand
+coverage per instruction. It now runs: 41/43 pass, see
+[`verif/riscv-tests/`](../verif/riscv-tests/).
 
 ---
 

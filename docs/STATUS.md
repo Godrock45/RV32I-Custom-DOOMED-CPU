@@ -7,14 +7,14 @@ What is built, what is next, and why the order is what it is.
 ## Where the project stands
 
 **A 5-stage pipelined RV32I core, verified against 46 self-checking assertions
-at every padding level.**
+at every padding level and 41 of the 43 official `riscv-tests` `rv32ui` programs.**
 
 | milestone | tag | state |
 |---|---|---|
 | Single-cycle RV32I, all 37 base integer instructions | `v1.0-singlecycle` | done, 43/43 |
 | 5-stage pipeline with forwarding and hazard detection | `v2.0-pipelined` | done, 46/46 |
 | Branch predictor, 64-entry branch target buffer | — | done, 46/46 plus 10 corner-case programs |
-| `riscv-tests` (`rv32ui`) | — | not started |
+| `riscv-tests` (`rv32ui`) | — | done, 41/43 (`fence_i` and `ma_data` need features the core leaves out) |
 | Memory map, framebuffer, timer | — | not started |
 | Run a game | — | not started |
 
@@ -56,11 +56,14 @@ cores.
 
 ## Next, in order
 
-### 1. Toolchain
+### 1. Toolchain — done
 
 `riscv-none-elf-gcc` (xPack prebuilt — no WSL needed), a linker script placing
 `.text` at 0, and a short `bin2hex.py` to feed `$readmemh`. This is the tedious
 block, and everything after it gets easier because there is a compiler.
+
+Done: xPack GCC 15.2, [`link.ld`](../verif/riscv-tests/link.ld), and the hex
+conversion in [`run_rvtests.py`](../verif/riscv-tests/run_rvtests.py).
 
 ### 2. `EBREAK` as a halt
 
@@ -69,17 +72,25 @@ Five lines, no CSRs. `control` raises a `System` signal on opcode `1110011` with
 calls `$finish`. Asserting in WB rather than EX means everything older has
 already retired.
 
-Worth doing while already in the toolchain weeds — 40 back-to-back test runs
-need a clean termination.
+`riscv-tests` turned out not to need it (see step 3), but compiled programs
+will.
 
-### 3. `riscv-tests` — 40/40 `rv32ui`
+### 3. `riscv-tests` `rv32ui` — done, 41/43
 
 Clone the suite for its **test sources**, not its build system. The stock
 `rv32ui-p-*` environment assumes machine-mode traps and CSRs; replace
 `riscv_test.h` with about 20 lines that redefine `RVTEST_PASS`/`RVTEST_FAIL` to
 store a result to a magic address and spin. The testbench watches that address.
 
-Also needed: grow ROM and data memory past their current sizes.
+Done as planned, in [`verif/riscv-tests/`](../verif/riscv-tests/). No memory
+growth was needed: code links at 0 and fits the 16K-word ROM, and data links at
+`0x10000`, which the 1 KB data memory maps to word 0.
+
+41 of 43 pass, on the pipeline both with and without the branch predictor.
+`fence_i` fails because stores cannot reach the instruction ROM (Harvard), and
+`ma_data` because misaligned access is not supported. The suite has 43 programs,
+not the 40 planned for. A deliberately broken `SLTU` makes `sltu` and `sltiu`
+fail, which confirms the harness catches real bugs.
 
 ### 4. Memory map, framebuffer, timer
 

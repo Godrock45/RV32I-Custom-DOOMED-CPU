@@ -537,7 +537,7 @@ What stands between this core and one you could ship, grouped by kind.
 
 | gap | why it matters |
 |---|---|
-| `riscv-tests` not run | the standard first bar for any RV32I claim |
+| `riscv-tests` at 41/43 | `fence_i` and `ma_data` fail: no self-modifying code support, no misaligned access |
 | `riscv-arch-test` not run | the architectural compliance suite |
 | No formal verification | RVFI + riscv-formal checks each instruction's semantics exhaustively. It finds the corner cases directed tests do not. |
 | No coverage measurement | today's 46 assertions are directed; nobody has measured what they miss |
@@ -566,7 +566,7 @@ where they aren't, it says so.
 | MIPS per 1k LUT | 11.9 | ≥ 20 | the combined build reaches 21.1 at full clock speed (5.3) |
 | DMIPS/MHz | not measured | measure | Dhrystone 2.1, compiled with GCC; report the flags alongside the number |
 | CoreMark/MHz | not measured | measure | CoreMark, same caveat |
-| `riscv-tests` `rv32ui` | not run | 40 / 40 | see [`STATUS.md`](STATUS.md) step 3 |
+| `riscv-tests` `rv32ui` | 41 / 43 | 43 / 43 | needs Zifencei and misaligned access. Output in [`results/riscv_tests.txt`](../results/riscv_tests.txt) |
 | `riscv-arch-test` | not run | pass | after Zicsr |
 | Formal (riscv-formal) | not run | pass | add an RVFI trace port |
 | Interrupt latency | no interrupts | specified, bounded | after Zicsr + CLINT |

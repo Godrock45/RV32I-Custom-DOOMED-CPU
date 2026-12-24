@@ -1,0 +1,45 @@
+simple   PASS     cyc=5                    
+add      PASS     cyc=491                  
+addi     PASS     cyc=232                  
+and      PASS     cyc=511                  
+andi     PASS     cyc=188                  
+auipc    PASS     cyc=29                   
+beq      PASS     cyc=333                  
+bge      PASS     cyc=369                  
+bgeu     PASS     cyc=394                  
+blt      PASS     cyc=333                  
+bltu     PASS     cyc=358                  
+bne      PASS     cyc=337                  
+fence    PASS     cyc=67                   
+fence_i  TIMEOUT  cyc=100000 if_pc=0f9f0064 expected: Harvard: stores can't reach instruction ROM
+jal      PASS     cyc=25                   
+jalr     PASS     cyc=111                  
+lb       PASS     cyc=245                  
+lbu      PASS     cyc=245                  
+lh       PASS     cyc=261                  
+lhu      PASS     cyc=270                  
+lw       PASS     cyc=275                  
+ld_st    PASS     cyc=1073                 
+lui      PASS     cyc=31                   
+ma_data  FAIL     test=1 cyc=15            expected: misaligned access not supported
+or       PASS     cyc=514                  
+ori      PASS     cyc=195                  
+sb       PASS     cyc=484                  
+sh       PASS     cyc=537                  
+sw       PASS     cyc=544                  
+st_ld    PASS     cyc=449                  
+sll      PASS     cyc=519                  
+slli     PASS     cyc=231                  
+slt      PASS     cyc=485                  
+slti     PASS     cyc=227                  
+sltiu    PASS     cyc=227                  
+sltu     PASS     cyc=485                  
+sra      PASS     cyc=538                  
+srai     PASS     cyc=246                  
+srl      PASS     cyc=532                  
+srli     PASS     cyc=240                  
+sub      PASS     cyc=483                  
+xor      PASS     cyc=513                  
+xori     PASS     cyc=197                  
+
+41/43 passed, 0 unexpected failure(s)
