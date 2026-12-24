@@ -197,10 +197,10 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
 <div class="sheet">
 <header class="tb">
   <div><div class="lbl">Drawing</div><h1>DOOMED RV32I Datapath</h1></div>
-  <div><div class="lbl">Top module</div><div class="v">top_wire<small>rtl/top.sv · 11 instances</small></div></div>
+  <div><div class="lbl">Top module</div><div class="v">top_wire<small>rtl/top.sv · 12 instances</small></div></div>
   <div><div class="lbl">ISA</div><div class="v">RV32I<small>37 instructions</small></div></div>
   <div><div class="lbl">Timing</div><div class="v">5-stage pipeline<small>IF ID EX MEM WB</small></div></div>
-  <div><div class="lbl">Rev · date</div><div class="v">v2.0-pipelined<small>pipeline @ e0307c3 · 2026-09-10</small></div></div>
+  <div><div class="lbl">Rev · date</div><div class="v">v2.0-pipelined + BTB<small>main · rtl @ a6b7a7b · 2026-12-24</small></div></div>
 </header>
 
 <div class="tracer">
@@ -224,16 +224,16 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
     <div class="asm" id="pAsm">instruction[31:0] from ROM at PC[15:2]</div>
     <div class="strip bits-wrap"><div class="bits" id="pBits"></div></div>
     <div class="rtl" id="pRtl">IR = ROM[PC[15:2]];  PC = next_pc</div>
-    <p id="pTxt">Every instance and top-level net is drawn. Pick an instruction to light the wires it uses and to see its control values on the drawing.</p>
+    <p id="pTxt">Every instance is drawn, and every top-level net that something reads. Pick an instruction to light the wires it uses and to see its control values on the drawing.</p>
     <p class="note" id="pNote">Traces assume no hazard in flight: stall = 0, fwd_a = fwd_b = 00.</p>
   </div>
 </div>
 
 <figure>
 <div class="schem">
-<svg id="sch" viewBox="0 0 1300 800" role="img" aria-labelledby="schT schD">
+<svg id="sch" viewBox="0 0 1300 900" role="img" aria-labelledby="schT schD">
 <title id="schT">top_wire five-stage datapath</title>
-<desc id="schD">Schematic of top_wire. Data flows left to right through PC, instruction ROM, IF/ID, decoder and register file, ID/EX, forwarding and operand muxes, ALU and comparator, EX/MEM, data memory and load extend, MEM/WB, and the write-back mux. Control, hazard and forwarding units sit in a band across the top. Next-PC and flush logic sit in a band at the bottom. Write-back and next PC loop back on their own lanes.</desc>
+<desc id="schD">Schematic of top_wire. Data flows left to right through PC, instruction ROM, IF/ID, decoder and register file, ID/EX, forwarding and operand muxes, ALU and comparator, EX/MEM, data memory and load extend, MEM/WB, and the write-back mux. Control, hazard and forwarding units sit in a band across the top. Next-PC, flush and branch prediction logic sit in a band at the bottom: a branch target buffer guesses the next PC in IF, ID checks the guessed target, and EX redirects and flushes only on a wrong guess. Write-back and next PC loop back on their own lanes.</desc>
 <defs>
   <marker id="mInk" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.6L8,4L0,7.4z" class="mkI"/></marker>
   <marker id="mCtl" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.6L8,4L0,7.4z" class="mkC"/></marker>
@@ -252,7 +252,7 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
 <text class="stg" x="1235" y="16" text-anchor="middle">WB</text>
 <text class="band" transform="translate(8,95) rotate(-90)" text-anchor="middle">CONTROL</text>
 <text class="band" transform="translate(8,240) rotate(-90)" text-anchor="middle">DATAPATH</text>
-<text class="band" transform="translate(8,752) rotate(-90)" text-anchor="middle">NEXT PC</text>
+<text class="band" transform="translate(8,790) rotate(-90)" text-anchor="middle">NEXT PC · PREDICT</text>
 
 <!-- ===== wires: fetch ===== -->
 <g data-k="w_pc"><path class="w" d="M96 352H124"/><circle class="j" cx="110" cy="352" r="2.6"/></g>
@@ -261,9 +261,9 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
 <g data-k="w_instr"><path class="w" d="M200 400H256"/><text class="wl" x="204" y="396">if_instr</text><path class="w" d="M284 400H334"/><text class="wl" x="288" y="396">id_instr</text></g>
 <g data-k="w_pc4a"><path class="wn" d="M170 584H222"/><circle class="j" cx="222" cy="584" r="2.6"/><text class="wl" x="172" y="577">if_pc_plus4</text></g>
 <g data-k="w_pc4if"><path class="w" d="M222 584H256"/></g>
-<g data-k="w_pc4d"><path class="wn" d="M222 584V676"/><circle class="j" cx="222" cy="676" r="2.6"/></g>
-<g data-k="w_pc4m"><path class="w" d="M222 676H138"/><text class="wl" x="146" y="671">if_pc_plus4</text></g>
-<g data-k="w_pc4c"><path class="w" d="M222 676V708"/></g>
+<g data-k="w_pc4d"><path class="w" d="M222 584V676H188"/></g>
+<g data-k="w_pcA w_pcbp"><circle class="j" cx="110" cy="584" r="2.6"/></g>
+<g data-k="w_pcbp"><path class="w" d="M110 584V786H140"/></g>
 
 <!-- ===== wires: decode ===== -->
 <g data-k="w_opc"><path class="w" d="M354 256V136"/></g>
@@ -290,7 +290,8 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
 <g data-k="w_immex"><path class="w" d="M642 372H804"/><text class="wl" x="646" y="368">ex_imm</text></g>
 <g data-k="w_rd2ex"><path class="w" d="M642 408H748"/><text class="wl" x="646" y="404">ex_rd2</text></g>
 <g data-k="w_rdex"><path class="w" d="M642 548H976"/><text class="wl" x="646" y="544">ex_rd</text></g>
-<g data-k="w_pc4ex"><path class="w" d="M642 584H976"/><text class="wl" x="646" y="580">ex_pc_plus4</text></g>
+<g data-k="w_pc4ex w_pc4r"><path class="wn" d="M642 584H652"/><text class="wl" x="646" y="580">ex_pc_plus4</text></g>
+<g data-k="w_pc4ex"><path class="w" d="M652 584H976"/></g>
 <g data-k="w_frd1 w_frd1c"><path class="wn" d="M742 320H786"/><circle class="j" cx="786" cy="320" r="2.6"/></g>
 <g data-k="w_frd1"><path class="w" d="M786 320H804"/></g>
 <g data-k="w_frd1c"><path class="w" d="M786 320V478H860"/><text class="wl" x="818" y="474">fwd_rd1</text></g>
@@ -301,18 +302,25 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
 <g data-k="w_frd2m"><path class="w" d="M776 518V566H976"/><text class="wl" x="822" y="562">fwd_rd2</text></g>
 <g data-k="w_opa"><path class="w" d="M822 295H864"/><text class="wl" x="826" y="291">ex_opA</text></g>
 <g data-k="w_opb"><path class="w" d="M822 400H864"/><text class="wl" x="826" y="396">ex_opB</text></g>
-<g data-k="w_alu w_alun w_aluc w_alua"><path class="wn" d="M944 347H966"/><circle class="j" cx="966" cy="347" r="2.6"/></g>
+<g data-k="w_alu w_alut"><path class="wn" d="M944 347H966"/><circle class="j" cx="966" cy="347" r="2.6"/></g>
 <g data-k="w_alu"><path class="w" d="M966 347H976"/></g>
-<g data-k="w_alun w_aluc w_alua"><path class="wn" d="M966 347V700"/><circle class="j" cx="966" cy="700" r="2.6"/></g>
-<g data-k="w_alun w_aluc"><path class="wn" d="M966 700H242"/><circle class="j" cx="242" cy="700" r="2.6"/><text class="wl" x="300" y="696">ex_alu_res</text></g>
-<g data-k="w_alun"><path class="w" d="M242 700H138"/></g>
-<g data-k="w_aluc"><path class="w" d="M242 700V708"/></g>
-<g data-k="w_alua"><path class="w" d="M966 700V760H282"/><text class="wl" x="300" y="756">ex_alu_res</text><path class="w" d="M232 760H138"/></g>
-<g data-k="w_cmp w_cmpf"><path class="wn" d="M905 534V690"/><circle class="j" cx="905" cy="690" r="2.6"/></g>
-<g data-k="w_cmp"><path class="w" d="M905 690V717H249"/><text class="wl" x="300" y="729">ex_cmp</text></g>
-<g data-k="w_cmpf"><path class="w" d="M905 690H1040"/></g>
-<g data-k="w_cout"><path class="w" d="M232 726V736H138"/></g>
-<g data-k="w_npc"><path class="w" d="M120 718H12V352H24"/><text class="wl" x="28" y="713">next_pc</text></g>
+<g data-k="w_alut"><path class="w" d="M966 347V712H880"/><text class="wl" x="970" y="700">ex_alu_res</text></g>
+<g data-k="w_cmp"><path class="w" d="M905 534V747H880"/><text class="wl" x="909" y="652">ex_cmp</text></g>
+<g data-k="w_npc"><path class="w" d="M120 698H12V352H24"/><text class="wl" x="28" y="693">next_pc</text></g>
+
+<!-- ===== wires: branch prediction ===== -->
+<g data-k="w_pmo"><path class="w" d="M170 684H138"/></g>
+<g data-k="w_ptk"><path class="w" d="M222 800H256"/><circle class="j" cx="232" cy="800" r="2.6"/><path class="c w" d="M232 800V740H179V697"/><text class="cl" x="148" y="754">if_pred_taken</text></g>
+<g data-k="w_ptg"><path class="w" d="M222 842H256"/><circle class="j" cx="244" cy="842" r="2.6"/><path class="w" d="M244 842V692H188"/><text class="wl" x="192" y="688">if_pred_target</text></g>
+<g data-k="w_idpt"><path class="w" d="M284 800H614"/><text class="wl" x="290" y="796">id_pred_taken</text></g>
+<g data-k="w_idptg"><path class="w" d="M284 842H392"/></g>
+<g data-k="w_tok"><path class="w" d="M540 842H614"/><text class="wl" x="546" y="838">id_target_ok</text></g>
+<g data-k="w_expt"><path class="w" d="M642 800H780V790"/><text class="wl" x="648" y="796">ex_pred_taken</text></g>
+<g data-k="w_extok"><path class="w" d="M642 842H820V790"/><text class="wl" x="648" y="838">ex_target_ok</text></g>
+<g data-k="w_pc4r"><circle class="j" cx="652" cy="584" r="2.6"/><path class="w" d="M652 584V700H718"/></g>
+<g data-k="w_tgt"><path class="w" d="M760 722H718"/></g>
+<g data-k="w_tkn"><path class="c w" d="M760 750H709V728"/></g>
+<g data-k="w_redir"><path class="w" d="M700 712H138"/></g>
 
 <!-- forwarding feedback lanes -->
 <g data-k="w_maddr w_mwb w_mlo w_mfwd"><path class="wn" d="M1004 347H1014"/><circle class="j" cx="1014" cy="347" r="2.6"/></g>
@@ -342,7 +350,8 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
 <g data-k="w_rdwb"><path class="w" d="M1184 548H1194V618H532V440"/><text class="wl" x="1198" y="562">wb_rd</text></g>
 
 <!-- ===== control lines ===== -->
-<g data-k="c_stall"><path class="c w" d="M195 116V150H60V296"/><path class="c w" d="M195 150H622V164"/><path class="c w" d="M270 150V164"/><circle class="cj" cx="195" cy="150" r="2.4"/><circle class="cj" cx="270" cy="150" r="2.4"/><text class="cl" data-sig="stall" x="300" y="146">stall</text><text class="cl" x="56" y="290" text-anchor="end">~stall</text></g>
+<g data-k="c_stall"><path class="c w" d="M195 116V150H60V184"/><path class="c w" d="M195 150H622V164"/><path class="c w" d="M270 150V164"/><circle class="cj" cx="195" cy="150" r="2.4"/><circle class="cj" cx="270" cy="150" r="2.4"/><text class="cl" data-sig="stall" x="300" y="146">stall</text></g>
+<g data-k="c_pcen"><circle cx="60" cy="186.5" r="2.5" style="fill:var(--sheet);stroke:var(--ctl)"/><rect class="blk" x="48" y="189" width="24" height="18"/><text class="pin" x="60" y="201" text-anchor="middle">≥1</text><path class="flag" d="M10 193H36L42 198L36 203H10Z"/><text class="pin" x="13" y="201">flush</text><path class="c w" d="M42 198H48"/><path class="c w" d="M60 207V296"/><title>pc_en = ~stall | flush. A redirect must win over a load-use stall.</title></g>
 <g data-k="c_rail1"><path class="c w" d="M642 172H976"/><text class="cl" x="764" y="168">ex_{RegWrite,MemWrite,MemToReg,Jump}</text></g>
 <g data-k="c_rail2"><path class="c w" d="M1004 172H1156"/><text class="cl" x="1008" y="168">mem_{RegWrite,MemToReg,Jump}</text></g>
 <g data-k="c_actl"><path class="c w" d="M642 182H909V279"/><text class="cl" data-sig="AluCtrl" x="818" y="191">ex_AluCtrl</text></g>
@@ -354,16 +363,14 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
 <g data-k="c_m2r"><path class="c w" d="M1184 182H1267V481"/><text class="cl" data-sig="MemToReg" transform="translate(1264,380) rotate(-90)" text-anchor="middle">wb_MemToReg</text></g>
 <g data-k="c_jwb"><path class="c w" d="M1184 192H1275V487"/><text class="cl" data-sig="JumpWB" transform="translate(1285,380) rotate(-90)" text-anchor="middle">wb_Jump</text></g>
 <g data-k="c_rw"><path class="c w" d="M1176 594V634H504V440"/><text class="cl" data-sig="RegWrite" x="980" y="645">wb_RegWrite</text></g>
-<g data-k="c_flush"><path class="c w" d="M1095 668V660H280V594"/><path class="c w" d="M620 660V594"/><circle class="cj" cx="620" cy="660" r="2.4"/><text class="cl" data-sig="flush" x="300" y="671">flush</text></g>
-<g data-k="c_bj c_bjf"><path class="c" d="M636 594V784"/><circle class="cj" cx="636" cy="784" r="2.4"/></g>
-<g data-k="c_bj"><path class="c w" d="M636 784H129V770"/><text class="cl" data-sig="BJ" x="150" y="797">{ex_Branch,ex_Jump}</text></g>
-<g data-k="c_bjf"><path class="c w" d="M636 784H1095V720"/></g>
+<g data-k="c_flush"><path class="c w" d="M840 690V660H129V676"/><path class="c w" d="M620 660V594"/><path class="c w" d="M280 660V594"/><circle class="cj" cx="620" cy="660" r="2.4"/><circle class="cj" cx="280" cy="660" r="2.4"/><text class="cl" data-sig="flush" x="300" y="671">flush</text><text class="cl" x="846" y="672">mispredict</text></g>
+<g data-k="c_bj"><path class="c w" d="M636 594V676H800V690"/><text class="cl" data-sig="BJ" x="660" y="672">{ex_Branch,ex_Jump}</text></g>
 
 <!-- ===== blocks ===== -->
 <g data-k="B_pc"><rect class="blk" x="24" y="296" width="72" height="96"/><text class="pin" x="60" y="306" text-anchor="middle">pc_en</text><text class="bt" x="60" y="324" text-anchor="middle">PC</text><text class="bs" x="60" y="335" text-anchor="middle">ad · PrgCo</text><text class="bs" x="60" y="345" text-anchor="middle">32 b</text><text class="pin" x="28" y="365">next_pc</text><text class="pin" x="92" y="349" text-anchor="end">pc</text><path class="clk" d="M55 392L60 386L65 392"/></g>
 <g data-k="B_rom"><rect class="blk" x="124" y="296" width="76" height="128"/><text class="bt" x="162" y="318" text-anchor="middle">Instr ROM</text><text class="bs" x="162" y="330" text-anchor="middle">dc · ROME</text><text class="bs" x="162" y="341" text-anchor="middle">16384 × 32 b</text><text class="pin" x="128" y="364">PC[15:2]</text><text class="pin" x="196" y="412" text-anchor="end">IR</text></g>
 <g data-k="B_add"><rect class="blk" x="124" y="570" width="46" height="28"/><text class="bt" x="147" y="588" text-anchor="middle">+ 4</text></g>
-<g data-k="B_ifid"><rect class="blk reg" x="256" y="164" width="28" height="430"/><text class="bt" transform="translate(275,320) rotate(-90)" text-anchor="middle">IF/ID · 96 b</text><path class="clk" d="M266 594L270 588L274 594"/><title>IF/ID: id_pc, id_pc_plus4, id_instr. Holds on stall, clears on flush.</title></g>
+<g data-k="B_ifid"><rect class="blk reg" x="256" y="164" width="28" height="430"/><text class="bt" transform="translate(275,320) rotate(-90)" text-anchor="middle">IF/ID · 96 b</text><path class="clk" d="M266 594L270 588L274 594"/><title>IF/ID: id_pc, id_pc_plus4, id_instr (96 b), plus 33 prediction bits drawn in the bottom band, 129 b in all. Holds on stall, clears on flush.</title></g>
 <g data-k="B_dec"><rect class="blk" x="334" y="256" width="120" height="304"/>
   <text class="pin" x="354" y="268" text-anchor="middle">opcode</text><text class="pin" x="394" y="268" text-anchor="middle">funct3</text><text class="pin" x="434" y="268" text-anchor="middle">funct7</text>
   <text class="pin" x="354" y="278" text-anchor="middle">[6:0]</text><text class="pin" x="394" y="278" text-anchor="middle">[14:12]</text><text class="pin" x="434" y="278" text-anchor="middle">[31:25]</text>
@@ -381,7 +388,7 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
 <g data-k="B_rf"><rect class="blk" x="490" y="284" width="82" height="156"/><text class="bt" x="531" y="366" text-anchor="middle">Registers</text><text class="bs" x="531" y="378" text-anchor="middle">npn · 32 × 32 b</text><text class="bs" x="531" y="389" text-anchor="middle">write-first</text>
   <text class="pin" x="494" y="314">rs1</text><text class="pin" x="494" y="346">rs2</text><text class="pin" x="568" y="314" text-anchor="end">rd1</text><text class="pin" x="568" y="420" text-anchor="end">rd2</text>
   <text class="pin" x="504" y="434" text-anchor="middle">we</text><text class="pin" x="532" y="434" text-anchor="middle">rd</text><text class="pin" x="560" y="434" text-anchor="middle">wd</text><path class="clk" d="M542 440L546 434L550 440"/></g>
-<g data-k="B_idex"><rect class="blk reg" x="614" y="164" width="28" height="430"/><text class="bt" transform="translate(633,470) rotate(-90)" text-anchor="middle">ID/EX · 190 b</text><path class="clk" d="M624 594L628 588L632 594"/><title>ID/EX: ex_pc, ex_pc_plus4, ex_rd1, ex_rd2, ex_imm, ex_rs1, ex_rs2, ex_rd, ex_funct3, ex_AluCtrl and 8 one-bit controls. Bubbles on stall or flush.</title></g>
+<g data-k="B_idex"><rect class="blk reg" x="614" y="164" width="28" height="430"/><text class="bt" transform="translate(633,470) rotate(-90)" text-anchor="middle">ID/EX · 190 b</text><path class="clk" d="M624 594L628 588L632 594"/><title>ID/EX: ex_pc, ex_pc_plus4, ex_rd1, ex_rd2, ex_imm, ex_rs1, ex_rs2, ex_rd, ex_funct3, ex_AluCtrl and 8 one-bit controls (190 b), plus 34 prediction bits drawn in the bottom band, 224 b in all. Bubbles on stall or flush.</title></g>
 <g data-k="B_fwd"><rect class="blk" x="690" y="46" width="140" height="78"/><text class="bt" x="760" y="64" text-anchor="middle">Forwarding</text><text class="bs" x="760" y="75" text-anchor="middle">fwd · forward · 2 × 2 b</text><text class="bs" x="760" y="86" text-anchor="middle">EX/MEM wins ties</text><text class="pin" x="733" y="108" text-anchor="middle">fwd_a</text><text class="pin" x="757" y="118" text-anchor="middle">fwd_b</text>
   <g><path class="flag" d="M844 56L850 51H918V61H850Z"/><text class="pin" x="853" y="59">ex_rs1</text><path class="w" d="M844 56H830"/></g>
   <g><path class="flag" d="M844 68L850 63H918V73H850Z"/><text class="pin" x="853" y="71">ex_rs2</text><path class="w" d="M844 68H830"/></g>
@@ -395,15 +402,20 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
 <g data-k="B_opb"><path class="mx" d="M804 360L822 370V430L804 440Z"/><text class="mxn" x="807" y="375">1</text><text class="mxn" x="807" y="429">0</text></g>
 <g data-k="B_alu"><path class="blk" d="M864 262L944 292V402L864 432V360L878 347L864 334Z"/><text class="pin" x="909" y="300" text-anchor="middle">ALUCtrl</text><text class="bt" x="910" y="324" text-anchor="middle">ALU</text><text class="bs" x="910" y="335" text-anchor="middle">tsmc · ALU</text><text class="bs" x="906" y="358" text-anchor="middle">32 b</text><text class="pin" x="940" y="350" text-anchor="end">Res</text><text class="pin" x="868" y="298">OpA</text><text class="pin" x="868" y="403">OpB</text></g>
 <g data-k="B_cmp"><rect class="blk" x="860" y="462" width="90" height="72"/><text class="pin" x="924" y="473" text-anchor="middle">funct3</text><text class="pin" x="864" y="481">OpA</text><text class="bt" x="905" y="494" text-anchor="middle">Compare</text><text class="bs" x="905" y="505" text-anchor="middle">mph · comparator</text><text class="pin" x="864" y="521">OpB</text><text class="pin" x="905" y="530" text-anchor="middle">cmp</text></g>
-<g data-k="B_exmem"><rect class="blk reg" x="976" y="164" width="28" height="430"/><text class="bt" transform="translate(995,450) rotate(-90)" text-anchor="middle">EX/MEM · 109 b</text><path class="clk" d="M986 594L990 588L994 594"/><title>EX/MEM: mem_alu_res, mem_rd2, mem_pc_plus4, mem_rd, mem_funct3, mem_RegWrite, mem_MemWrite, mem_MemToReg, mem_Jump. mem_MemRead is declared but never loaded.</title></g>
+<g data-k="B_exmem"><rect class="blk reg" x="976" y="164" width="28" height="430"/><text class="bt" transform="translate(995,450) rotate(-90)" text-anchor="middle">EX/MEM · 109 b</text><path class="clk" d="M986 594L990 588L994 594"/><title>EX/MEM: mem_alu_res, mem_rd2, mem_pc_plus4, mem_rd, mem_funct3, mem_RegWrite, mem_MemWrite, mem_MemToReg, mem_Jump, mem_MemRead. Nothing reads mem_MemRead yet.</title></g>
 <g data-k="B_mem"><rect class="blk" x="1040" y="300" width="90" height="120"/><text class="pin" x="1062" y="311" text-anchor="middle">funct3</text><text class="pin" x="1106" y="311" text-anchor="middle">write_ena</text><text class="pin" x="1044" y="343">addr</text><text class="bt" x="1085" y="362" text-anchor="middle">Data memory</text><text class="bs" x="1085" y="373" text-anchor="middle">meme · memory</text><text class="bs" x="1085" y="384" text-anchor="middle">256 × 32 b</text><text class="pin" x="1044" y="397">dat</text><text class="pin" x="1085" y="415" text-anchor="middle">mem_dat</text><path class="clk" d="M1111 420L1115 414L1119 420"/></g>
 <g data-k="B_ext"><rect class="blk" x="1040" y="446" width="90" height="82"/><text class="pin" x="1085" y="457" text-anchor="middle">mem_dat</text><text class="pin" x="1044" y="474">addr_lo</text><text class="pin" x="1126" y="474" text-anchor="end">funct3</text><text class="bt" x="1085" y="492" text-anchor="middle">Load extend</text><text class="bs" x="1085" y="503" text-anchor="middle">ext · load_extend</text><text class="pin" x="1126" y="520" text-anchor="end">load_data</text></g>
 <g data-k="B_memwb"><rect class="blk reg" x="1156" y="164" width="28" height="430"/><text class="bt" transform="translate(1175,360) rotate(-90)" text-anchor="middle">MEM/WB · 104 b</text><path class="clk" d="M1162 594L1166 588L1170 594"/><title>MEM/WB: wb_alu_res, wb_load_data, wb_pc_plus4, wb_rd, wb_RegWrite, wb_MemToReg, wb_Jump.</title></g>
 <g data-k="B_wbm"><path class="mx" d="M1262 478L1280 490V588L1262 600Z"/><text class="mxn" x="1265" y="493">0</text><text class="mxn" x="1265" y="519">1</text><text class="mxn" x="1265" y="587">2</text></g>
-<g data-k="B_npc"><path class="mx" d="M138 662V776L120 764V674Z"/><text class="mxn" x="136" y="679" text-anchor="end">00</text><text class="mxn" x="136" y="703" text-anchor="end">01</text><text class="mxn" x="136" y="739" text-anchor="end">10</text><text class="mxn" x="136" y="763" text-anchor="end">11</text></g>
-<g data-k="B_c"><path class="mx" d="M210 708H254L244 726H220Z"/><text class="mxn" x="222" y="718" text-anchor="middle">0</text><text class="mxn" x="242" y="718" text-anchor="middle">1</text></g>
-<g data-k="B_and"><rect class="blk" x="232" y="750" width="50" height="20"/><text class="pin" x="257" y="763" text-anchor="middle">&amp; ~32'd1</text></g>
-<g data-k="B_flush"><rect class="blk" x="1040" y="668" width="110" height="52"/><text class="bt" x="1095" y="690" text-anchor="middle">Flush logic</text><text class="bs" x="1095" y="701" text-anchor="middle">glue · top.sv:141</text></g>
+<g data-k="B_npc"><path class="mx" d="M138 672V724L120 716V680Z"/><text class="mxn" x="136" y="687" text-anchor="end">0</text><text class="mxn" x="136" y="715" text-anchor="end">1</text><title>next_pc: 0 = the IF guess, 1 = the EX redirect. Select is mispredict.</title></g>
+<g data-k="B_pm"><path class="mx" d="M188 668V700L170 694V674Z"/><text class="mxn" x="186" y="679" text-anchor="end">0</text><text class="mxn" x="186" y="695" text-anchor="end">1</text><title>IF guess: if_pred_taken ? if_pred_target : if_pc_plus4</title></g>
+<g data-k="B_rm"><path class="mx" d="M718 692V732L700 724V700Z"/><text class="mxn" x="716" y="703" text-anchor="end">0</text><text class="mxn" x="716" y="725" text-anchor="end">1</text><title>EX redirect: ex_taken ? ex_target : ex_pc_plus4. Not if_pc_plus4, because fetch has already moved past the branch.</title></g>
+<g data-k="B_bp"><rect class="blk" x="140" y="776" width="82" height="104"/><text class="pin" x="144" y="789">if_pc</text><text class="pin" x="218" y="803" text-anchor="end">pred_taken</text><text class="bt" x="181" y="824" text-anchor="middle">BTB</text><text class="bs" x="181" y="835" text-anchor="middle">bpu · bp</text><text class="pin" x="218" y="845" text-anchor="end">pred_target</text><text class="bs" x="181" y="864" text-anchor="middle">64 × 2-bit ctr</text><path class="clk" d="M176 880L181 874L186 880"/><title>bpu (rtl/bp.sv): 64-entry direct-mapped branch target buffer, index PC[7:2], tag PC[31:8], one 2-bit counter per entry. Looks up if_pc every cycle. Trained from EX by branches and JAL (ex_Branch^ex_Jump); JALR never trains it.</title></g>
+<g data-k="F_train"><path class="flag" d="M20 797H124L130 802L124 807H20Z"/><text class="pin" x="24" y="805">ex_pc</text><path class="w" d="M130 802H140"/><path class="flag" d="M20 811H124L130 816L124 821H20Z"/><text class="pin" x="24" y="819">ex_Branch^ex_Jump</text><path class="w" d="M130 816H140"/><path class="flag" d="M20 825H124L130 830L124 835H20Z"/><text class="pin" x="24" y="833">ex_taken</text><path class="w" d="M130 830H140"/><path class="flag" d="M20 839H124L130 844L124 849H20Z"/><text class="pin" x="24" y="847">ex_target</text><path class="w" d="M130 844H140"/><path class="flag" d="M20 853H124L130 858L124 863H20Z"/><text class="pin" x="24" y="861">ex_pred_taken</text><path class="w" d="M130 858H140"/></g>
+<g data-k="B_ifidp"><rect class="blk reg" x="256" y="776" width="28" height="96"/><text class="bt" transform="translate(275,824) rotate(-90)" text-anchor="middle">IF/ID · 33 b</text><path class="clk" d="M266 872L270 866L274 872"/><title>IF/ID prediction bits: id_pred_taken, id_pred_target. The same register as IF/ID above, drawn here to keep the prediction wires short. Clears on flush, holds on stall.</title></g>
+<g data-k="B_tc"><rect class="blk" x="392" y="808" width="148" height="68"/><path class="flag" d="M296 811H386L392 816L386 821H296Z"/><text class="pin" x="300" y="819">id_pc</text><path class="flag" d="M296 824H386L392 829L386 834H296Z"/><text class="pin" x="300" y="832">id_imm</text><path class="flag" d="M296 853H386L392 858L386 863H296Z"/><text class="pin" x="300" y="861">id_Branch&amp;id_Jump</text><text class="pin" x="396" y="819">pc</text><text class="pin" x="396" y="832">imm</text><text class="pin" x="396" y="845">pred_target</text><text class="pin" x="396" y="861">jalr</text><text class="bt" x="490" y="828" text-anchor="middle">Target check</text><text class="bs" x="490" y="839" text-anchor="middle">top.sv:88</text><text class="pin" x="536" y="845" text-anchor="end">ok</text><title>id_target_ok = !(id_Branch &amp; id_Jump) &amp;&amp; (id_pc + id_imm == id_pred_target). A branch or JAL target is already known in ID, so EX only checks one bit. JALR's target comes from a register, so it is never ok.</title></g>
+<g data-k="B_idexp"><rect class="blk reg" x="614" y="776" width="28" height="96"/><text class="bt" transform="translate(633,824) rotate(-90)" text-anchor="middle">ID/EX · 34 b</text><path class="clk" d="M624 872L628 866L632 872"/><title>ID/EX prediction bits: ex_pred_taken, ex_target_ok, and ex_pred_target, which nothing reads since the target check moved to ID. The same register as ID/EX above. Bubbles on flush or stall.</title></g>
+<g data-k="B_rd"><rect class="blk" x="760" y="690" width="120" height="100"/><text class="pin" x="800" y="702" text-anchor="middle">{B,J}</text><text class="pin" x="764" y="725">ex_target</text><text class="pin" x="876" y="715" text-anchor="end">alu_res</text><text class="bt" x="822" y="738" text-anchor="middle">Redirect</text><text class="pin" x="876" y="750" text-anchor="end">cmp</text><text class="pin" x="764" y="753">ex_taken</text><text class="bs" x="822" y="768" text-anchor="middle">glue · top.sv:175–187</text><text class="pin" x="780" y="786" text-anchor="middle">pred</text><text class="pin" x="820" y="786" text-anchor="middle">ok</text><title>ex_taken = ex_Jump | (ex_Branch &amp; ex_cmp). ex_target = ex_alu_res, with bit 0 cleared for JALR. mispredict = the direction was wrong, or the branch was taken and the ID target check failed. flush is mispredict.</title></g>
 <g data-k="B_dbg">
   <text class="band" x="970" y="40">TOP_WIRE OUTPUTS · TIED TO 0</text>
   <g><text class="pin" x="980" y="73">0</text><path class="wn u" d="M987 70H1018"/><path class="flag" d="M1018 65H1112L1118 70L1112 75H1018Z"/><text class="pin" x="1022" y="73">dbg_pc[31:0]</text></g>
@@ -415,7 +427,7 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
 </g>
 </svg>
 </div>
-<figcaption><b>Fig. 1</b>top_wire is a classic five-stage pipeline: control decodes once in ID, rides the pipeline registers, and every branch or jump resolves in EX.</figcaption>
+<figcaption><b>Fig. 1</b>top_wire is a classic five-stage pipeline: control decodes once in ID, rides the pipeline registers, and every branch or jump resolves in EX. The bottom band is the branch predictor: bpu guesses next_pc in IF, ID checks the guessed target, and EX flushes only on a wrong guess, so flush is mispredict. IF/ID · 33 b and ID/EX · 34 b are the prediction bits of those two registers, drawn down there to keep the wires short.</figcaption>
 <div class="legend" aria-label="Line styles">
   <span><svg width="34" height="10" aria-hidden="true"><path d="M1 5H27" stroke="currentColor" stroke-width="1.4" style="stroke:var(--ink)"/><path d="M26 1.5L33 5L26 8.5Z" style="fill:var(--ink)"/></svg>data or address wire</span>
   <span><svg width="34" height="10" aria-hidden="true"><path d="M1 5H27" style="stroke:var(--ctl);stroke-width:1.3;stroke-dasharray:5 3"/><path d="M26 1.5L33 5L26 8.5Z" style="fill:var(--ctl)"/></svg>control signal</span>
@@ -443,6 +455,7 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
     <div><div class="lbl">Not decoded</div><div class="v">ECALL, EBREAK<small>no CSRs; act as no-ops</small></div></div>
     <div><div class="lbl">FENCE</div><div class="v">no-op<small>all controls 0</small></div></div>
     <div><div class="lbl">Directed test</div><div class="v">46 / 46<small>at PAD 0, 1, 2 and 4</small></div></div>
+    <div><div class="lbl">riscv-tests</div><div class="v">41 / 43 rv32ui<small>fence_i and ma_data fail by design</small></div></div>
   </div>
 
   <h3>Formats</h3>
@@ -520,17 +533,18 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
       <div class="item"><b>The decoder zeroes every field a format does not have.</b><p>rs1 stays x0 for U and J, funct7 stays 0 for non-shift I-type, and rd, rs1 and rs2 are 0 where unused. This is what keeps hz and fwd from matching a register the instruction never named.</p><div class="to"><span class="tag">Trade-off</span>Correctness leans on decoder defaults. Any new opcode has to follow the same rule.</div></div>
       <div class="item"><b>LUI costs no hardware.</b><p>With rs1 = x0, the ALU computes 0 + imm through the normal path. AUIPC sets AluSrcA = 1 to add the PC instead, and that is the only control bit that differs between them.</p><div class="to"><span class="tag">Trade-off</span>LUI depends on x0 reading as zero through the forwarding mux. It holds because fwd ignores rd = 0.</div></div>
       <div class="item"><b>Negative immediates cannot select SUB.</b><p>addi x11, x0, -1 has instruction[30] set. Without the funct7 zeroing it would decode as AluCtrl 1000. The directed test covers this with SLTI and XORI on negative immediates.</p><div class="to"><span class="tag">Trade-off</span>Shifts keep funct7 so SRAI works. The rule is an exception list inside the decoder.</div></div>
-      <div class="item"><b>FENCE, ECALL and EBREAK pass through as no-ops.</b><p>control leaves all nine outputs at 0 for opcodes 0001111 and 1110011. FENCE is correct as a no-op on an in-order core with no caches.</p><div class="to"><span class="tag">Room to grow</span>EBREAK is the planned halt for riscv-tests. halt is tied to 0 today.</div></div>
+      <div class="item"><b>FENCE, ECALL and EBREAK pass through as no-ops.</b><p>control leaves all nine outputs at 0 for opcodes 0001111 and 1110011. FENCE is correct as a no-op on an in-order core with no caches.</p><div class="to"><span class="tag">Room to grow</span>halt is tied to 0 today. riscv-tests does not need it, because each test reports by storing to an address the testbench watches. Compiled programs will want EBREAK as a halt.</div></div>
     </div>
     <div>
       <h3>Datapath</h3>
-      <div class="item"><b>One ALU computes every PC-relative target.</b><p>JAL, branches and AUIPC set AluSrcA = 1 to put ex_pc on OpA. The branch condition comes from the separate comparator, so the ALU is free on branches. Only PC + 4 has its own adder.</p><div class="to"><span class="tag">Trade-off</span>Branches resolve in EX. Each taken branch or jump flushes two instructions, 25–35% of cycles in ordinary loops.</div></div>
-      <div class="item"><b>{Branch, Jump} is the next-PC select, and flush copies it.</b><p>Two existing control bits pick among four sources. The flush block uses the same case on the same bits, so the redirect and the squash cannot drift apart.</p><div class="to"><span class="tag">Trade-off</span>The redirect loop runs forwarding, compare and next-PC in one cycle. That loop sets Fmax at 61.8–65.9 MHz on ECP5-85F speed 6.</div></div>
+      <div class="item"><b>One ALU computes every PC-relative target.</b><p>JAL, branches and AUIPC set AluSrcA = 1 to put ex_pc on OpA. The branch condition comes from the separate comparator, so the ALU is free on branches. Only PC + 4 has its own adder.</p><div class="to"><span class="tag">Trade-off</span>Branches resolve in EX, so each wrong guess flushes two instructions.</div></div>
+      <div class="item"><b>Branches and JAL are predicted in IF.</b><p>bpu is a 64-entry direct-mapped branch target buffer with 2-bit counters. A correct guess costs nothing. flush now means "guessed wrong", not "taken". On the loop benchmarks, flush cycles fall from 14–28% to 1–2%.</p><div class="to"><span class="tag">Trade-off</span>JALR is never predicted, so every function return still costs two cycles. call_ret spends 31% of its cycles there.</div></div>
+      <div class="item"><b>The predicted target is checked in ID, not EX.</b><p>A branch or JAL target is pc + imm, which ID already knows. EX only looks at one bit, ex_target_ok, instead of a 32-bit compare after the ALU.</p><div class="to"><span class="tag">Trade-off</span>The predictor still costs clock speed. Fmax on ECP5-85F speed grade 6 went from 61.8–65.9 MHz to 47.0–49.4 MHz.</div></div>
       <div class="item"><b>Jump doubles as the write-back select.</b><p>Jump is high for exactly JAL and JALR, the two instructions whose rd gets PC + 4. The write-back mux is a priority chain on MemToReg, then Jump.</p><div class="to"><span class="tag">Trade-off</span>A fourth write-back source, such as a CSR read, needs a new control bit.</div></div>
-      <div class="item"><b>Control rides the pipeline registers.</b><p>control decodes once in ID. ID/EX carries all 12 bits, EX/MEM carries 5 and MEM/WB carries 3. control.sv did not change when the core was pipelined.</p><div class="to"><span class="tag">Watch out</span>One of the 5 EX/MEM bits, mem_MemRead, is never loaded. See open items.</div></div>
+      <div class="item"><b>Control rides the pipeline registers.</b><p>control decodes once in ID. ID/EX carries all 12 bits, EX/MEM carries 5 and MEM/WB carries 3. control.sv did not change when the core was pipelined.</p><div class="to"><span class="tag">Watch out</span>One of the 5 EX/MEM bits, mem_MemRead, has no reader yet. It is there for a future bus read strobe.</div></div>
       <div class="item"><b>Forwarding takes wb_data, not wb_alu_res.</b><p>The MEM/WB path forwards the write-back mux output, so load data and link values reach EX at distance 2. EX/MEM is checked first because it holds the newer write.</p><div class="to"><span class="tag">Trade-off</span>The forwarding compare heads every measured critical path.</div></div>
-      <div class="item"><b>The register file is write-first.</b><p>A read of the register being written in the same cycle returns wd. That covers RAW at distance 3 without a third bypass path.</p><div class="to"><span class="tag">Trade-off</span>The reset loop on 32 registers costs about 75% of the core's LUTs.</div></div>
-      <div class="item"><b>The load-use interlock is one stall cycle.</b><p>hz stalls when the load in EX writes a register the ID instruction reads. PC and IF/ID hold, ID/EX takes a bubble, and the value arrives by MEM/WB forwarding.</p><div class="to"><span class="tag">Room to grow</span>A store needs rs2 only in MEM. Forwarding load data there would remove the stall, 11% of cycles in memcpy_naive.</div></div>
+      <div class="item"><b>The register file is write-first.</b><p>A read of the register being written in the same cycle returns wd. That covers RAW at distance 3 without a third bypass path. x0 is forced to 0 on the read side, so it reads 0 even without the reset loop.</p><div class="to"><span class="tag">Trade-off</span>The reset loop on 32 registers costs about 75% of the core's LUTs.</div></div>
+      <div class="item"><b>The load-use interlock is one stall cycle.</b><p>hz stalls when the load in EX writes a register the ID instruction reads. PC and IF/ID hold, ID/EX takes a bubble, and the value arrives by MEM/WB forwarding.</p><div class="to"><span class="tag">Room to grow</span>A store needs rs2 only in MEM. Forwarding load data there would remove the stall, 14% of cycles in memcpy_naive.</div></div>
       <div class="item"><b>Load extension sits outside the memory.</b><p>Sign and zero extension are instruction semantics, so ext lives on the CPU side. A future bus device returns a raw word and gets the same behaviour.</p><div class="to"><span class="tag">Watch out</span>Both memories read asynchronously, which rules out block RAM. DOOM-sized memory needs a synchronous read and one more cycle in MEM.</div></div>
     </div>
   </div>
@@ -538,28 +552,30 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
 
 <section id="compare">
   <h2><span class="no">03</span>Against the single-cycle core</h2>
-  <p class="lede">v1.0 is the verified single-cycle top.sv on main. v2.0 is this branch.</p>
+  <p class="lede">v1.0 and v2.0 are tags. The last column is main today, with the branch predictor.</p>
   <div class="tw"><table>
-    <thead><tr><th></th><th>v1.0-singlecycle</th><th>v2.0-pipelined</th></tr></thead>
+    <thead><tr><th></th><th>v1.0-singlecycle</th><th>v2.0-pipelined</th><th>main · v2.0 + BTB</th></tr></thead>
     <tbody>
-      <tr><td>Tag</td><td class="m">c4ceb59 · 2026-08-11</td><td class="m">0fae41f · 2026-09-08</td></tr>
-      <tr><td>Stages</td><td>1</td><td>5: IF, ID, EX, MEM, WB</td></tr>
-      <tr><td>Instances</td><td class="wrap">8: ad dc tnt pnp npn mph tsmc meme</td><td class="wrap">11: adds ext, hz, fwd</td></tr>
-      <tr><td>Net naming</td><td class="m">*_loc</td><td class="m">if_ id_ ex_ mem_ wb_</td></tr>
-      <tr><td>control.sv</td><td>9 signals</td><td>unchanged</td></tr>
-      <tr><td>PC enable</td><td class="m">pc_en_loc = 1'b1</td><td class="m">~stall</td></tr>
-      <tr><td>Next PC</td><td class="wrap">nested ternary on Jump_loc, Branch_loc with PC_loc + 4</td><td class="wrap">case on {ex_Branch, ex_Jump} with if_pc_plus4; flush mirrors it</td></tr>
-      <tr><td>Comparator inputs</td><td class="m">rd1_loc, rd2_loc</td><td class="m">fwd_rd1, fwd_rd2</td></tr>
-      <tr><td>Load extension</td><td class="wrap">inline in top.sv (b, h, load_data)</td><td class="wrap">load_extend module, instance ext</td></tr>
-      <tr><td>Register read</td><td>plain array read</td><td>write-first bypass</td></tr>
-      <tr><td>Hazard logic</td><td>none needed</td><td class="wrap">2 forwarding paths, load-use stall, branch flush</td></tr>
-      <tr><td>Debug ports</td><td class="wrap">driven from PC_loc, IR_loc, RegWrite_loc, rd_loc, wd_loc</td><td>tied to 0</td></tr>
-      <tr><td>CPI</td><td>1 by construction</td><td>1.000–2.178 over 9 workloads</td></tr>
-      <tr><td>Fmax, ECP5-85F-6</td><td class="muted">not measured</td><td>61.8–65.9 MHz post-route</td></tr>
-      <tr><td>Area, ECP5</td><td class="muted">not measured</td><td>3,931 LUT4 + 1,549 FF</td></tr>
-      <tr><td>Directed test</td><td>43 / 43</td><td>46 / 46 at PAD 0, 1, 2, 4</td></tr>
+      <tr><td>Tag</td><td class="m">c4ceb59 · 2026-08-11</td><td class="m">0fae41f · 2026-09-08</td><td class="m">rtl @ a6b7a7b · 2026-12-24</td></tr>
+      <tr><td>Stages</td><td>1</td><td>5: IF, ID, EX, MEM, WB</td><td>5</td></tr>
+      <tr><td>Instances</td><td class="wrap">8: ad dc tnt pnp npn mph tsmc meme</td><td class="wrap">11: adds ext, hz, fwd</td><td class="wrap">12: adds bpu</td></tr>
+      <tr><td>Net naming</td><td class="m">*_loc</td><td class="m">if_ id_ ex_ mem_ wb_</td><td class="m">same</td></tr>
+      <tr><td>control.sv</td><td>9 signals</td><td>unchanged</td><td>unchanged</td></tr>
+      <tr><td>PC enable</td><td class="m">pc_en_loc = 1'b1</td><td class="m">~stall</td><td class="m">~stall | flush</td></tr>
+      <tr><td>Next PC</td><td class="wrap">nested ternary on Jump_loc, Branch_loc with PC_loc + 4</td><td class="wrap">case on {ex_Branch, ex_Jump} with if_pc_plus4; flush mirrors it</td><td class="wrap">BTB guess in IF; EX redirects only on mispredict</td></tr>
+      <tr><td>Comparator inputs</td><td class="m">rd1_loc, rd2_loc</td><td class="m">fwd_rd1, fwd_rd2</td><td class="m">fwd_rd1, fwd_rd2</td></tr>
+      <tr><td>Load extension</td><td class="wrap">inline in top.sv (b, h, load_data)</td><td class="wrap">load_extend module, instance ext</td><td class="wrap">same</td></tr>
+      <tr><td>Register read</td><td>plain array read</td><td>write-first bypass</td><td class="wrap">write-first bypass, x0 forced to 0</td></tr>
+      <tr><td>Hazard logic</td><td>none needed</td><td class="wrap">2 forwarding paths, load-use stall, branch flush</td><td class="wrap">same, but flush only on a wrong guess</td></tr>
+      <tr><td>Debug ports</td><td class="wrap">driven from PC_loc, IR_loc, RegWrite_loc, rd_loc, wd_loc</td><td>tied to 0</td><td>tied to 0</td></tr>
+      <tr><td>CPI</td><td>1 by construction</td><td>1.000–2.178 over 9 workloads</td><td>1.000–1.442 over 9 workloads</td></tr>
+      <tr><td>Fmax, ECP5-85F-6</td><td class="muted">not measured</td><td>61.8–65.9 MHz post-route</td><td>47.0–49.4 MHz post-route</td></tr>
+      <tr><td>Area, ECP5</td><td class="muted">not measured</td><td>3,931 LUT4 + 1,549 FF</td><td>3,825 LUT4 + 1,715 FF</td></tr>
+      <tr><td>Directed test</td><td>43 / 43</td><td>46 / 46 at PAD 0, 1, 2, 4</td><td>46 / 46 at PAD 0, 1, 2, 4</td></tr>
+      <tr><td>riscv-tests rv32ui</td><td class="muted">not run</td><td class="wrap">41 / 43, run on the pipeline branch head d8b222c</td><td>41 / 43</td></tr>
     </tbody>
   </table></div>
+  <p class="src">Fmax and area for main are the 2026-12-24 12:24 run in results/synth.txt: Yosys 0.72 and nextpnr, 4 seeds. The v2.0 column is from 2026-09-10.</p>
 </section>
 
 <section id="ref">
@@ -573,19 +589,20 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
 
   <div class="two">
     <div>
-      <h3>Next-PC select · top.sv:128</h3>
+      <h3>Next-PC select · top.sv:182</h3>
       <div class="tw"><table>
-        <thead><tr><th>{ex_Branch, ex_Jump}</th><th>next_pc</th><th>flush</th><th>Used by</th></tr></thead>
+        <thead><tr><th>mispredict</th><th>then</th><th>next_pc</th><th>flush</th></tr></thead>
         <tbody>
-          <tr><td class="m">00</td><td class="m">if_pc_plus4</td><td class="zero">0</td><td>everything else</td></tr>
-          <tr><td class="m">01</td><td class="m">ex_alu_res</td><td class="one">1</td><td class="m">JAL</td></tr>
-          <tr><td class="m">10</td><td class="m">ex_cmp ? ex_alu_res : if_pc_plus4</td><td class="m">ex_cmp</td><td>B-type</td></tr>
-          <tr><td class="m">11</td><td class="m">ex_alu_res &amp; ~32'd1</td><td class="one">1</td><td class="m">JALR</td></tr>
+          <tr><td class="zero">0</td><td class="m">if_pred_taken = 0</td><td class="m">if_pc_plus4</td><td class="zero">0</td></tr>
+          <tr><td class="zero">0</td><td class="m">if_pred_taken = 1</td><td class="m">if_pred_target</td><td class="zero">0</td></tr>
+          <tr><td class="one">1</td><td class="m">ex_taken = 1</td><td class="wrap"><span class="m">ex_target</span> (JALR clears bit 0)</td><td class="one">1</td></tr>
+          <tr><td class="one">1</td><td class="m">ex_taken = 0</td><td class="m">ex_pc_plus4</td><td class="one">1</td></tr>
         </tbody>
       </table></div>
+      <p class="src">mispredict is 1 when the direction was wrong, or the branch was taken and ex_target_ok is 0. JALR is never ok, so it always redirects.</p>
     </div>
     <div>
-      <h3>Write-back select · top.sv:185</h3>
+      <h3>Write-back select · top.sv:220</h3>
       <div class="tw"><table>
         <thead><tr><th>wb_MemToReg</th><th>wb_Jump</th><th>wb_data</th><th>Used by</th></tr></thead>
         <tbody>
@@ -629,12 +646,12 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
           <tr><td class="m">stall</td><td class="m">1</td><td class="m">hz</td><td class="wrap m" style="white-space:normal">ex_MemRead &amp;&amp; ex_rd != 0 &amp;&amp; (ex_rd == id_rs1 || ex_rd == id_rs2)</td></tr>
         </tbody>
       </table></div>
-      <h3>Pipeline registers · top.sv:79–182</h3>
+      <h3>Pipeline registers · top.sv:90–217</h3>
       <div class="tw"><table>
         <thead><tr><th>Register</th><th>Bits</th><th>Clears on</th><th>Holds on</th></tr></thead>
         <tbody>
-          <tr><td class="m">IF/ID</td><td class="m">96</td><td class="m">rst, flush</td><td class="m">stall</td></tr>
-          <tr><td class="m">ID/EX</td><td class="m">190</td><td class="m">rst, flush, stall</td><td class="muted">never</td></tr>
+          <tr><td class="m">IF/ID</td><td class="m">129</td><td class="m">rst, flush</td><td class="m">stall</td></tr>
+          <tr><td class="m">ID/EX</td><td class="m">224</td><td class="m">rst, flush, stall</td><td class="muted">never</td></tr>
           <tr><td class="m">EX/MEM</td><td class="m">109</td><td class="m">rst</td><td class="muted">never</td></tr>
           <tr><td class="m">MEM/WB</td><td class="m">104</td><td class="m">rst</td><td class="muted">never</td></tr>
         </tbody>
@@ -646,7 +663,7 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
   <div class="tw"><table>
     <thead><tr><th>Instance</th><th>Module</th><th>File</th><th>Role</th><th>Ports → top-level wires</th></tr></thead>
     <tbody>
-      <tr><td class="m">ad</td><td class="m">PrgCo</td><td class="m">rtl/PC.sv</td><td class="wrap">program counter, holds when pc_en = 0</td><td class="wrap m" style="white-space:normal">pc_en ← ~stall · next_pc ← next_pc · pc → if_pc</td></tr>
+      <tr><td class="m">ad</td><td class="m">PrgCo</td><td class="m">rtl/PC.sv</td><td class="wrap">program counter, holds when pc_en = 0</td><td class="wrap m" style="white-space:normal">pc_en ← ~stall | flush · next_pc ← next_pc · pc → if_pc</td></tr>
       <tr><td class="m">dc</td><td class="m">ROME</td><td class="m">rtl/ROM.sv</td><td class="wrap">instruction ROM, async read</td><td class="wrap m" style="white-space:normal">PC ← if_pc · IR → if_instr</td></tr>
       <tr><td class="m">tnt</td><td class="m">decoder</td><td class="m">rtl/decoder.sv</td><td class="wrap">field slicing, immediate assembly</td><td class="wrap m" style="white-space:normal">instruction ← id_instr · opcode, funct3, funct7, rs1, rs2, rd, imm → id_*</td></tr>
       <tr><td class="m">pnp</td><td class="m">control</td><td class="m">rtl/control.sv</td><td class="wrap">opcode to 9 control signals</td><td class="wrap m" style="white-space:normal">Opcode, funct3, funct7 ← id_* · RegWrite … MemToReg → id_*</td></tr>
@@ -657,81 +674,68 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
       <tr><td class="m">ext</td><td class="m">load_extend</td><td class="m">rtl/load_extend.sv</td><td class="wrap">lane select, sign or zero extend</td><td class="wrap m" style="white-space:normal">mem_dat ← mem_dat · addr_lo ← mem_alu_res[1:0] · funct3 ← mem_funct3 · load_data → mem_load_data</td></tr>
       <tr><td class="m">hz</td><td class="m">hazard</td><td class="m">rtl/hazard.sv</td><td class="wrap">load-use interlock</td><td class="wrap m" style="white-space:normal">ex_MemRead, ex_rd, id_rs1, id_rs2 → stall</td></tr>
       <tr><td class="m">fwd</td><td class="m">forward</td><td class="m">rtl/forward.sv</td><td class="wrap">operand bypass select</td><td class="wrap m" style="white-space:normal">ex_rs1, ex_rs2, mem_rd, wb_rd, mem_RegWrite, wb_RegWrite → fwd_a, fwd_b</td></tr>
+      <tr><td class="m">bpu</td><td class="m">bp</td><td class="m">rtl/bp.sv</td><td class="wrap">branch target buffer, 64 entries, 2-bit counters</td><td class="wrap m" style="white-space:normal">if_pc → pred_taken, pred_target → if_pred_* · trained by ex_pc, ex_Branch^ex_Jump, ex_taken, ex_target, ex_pred_taken</td></tr>
     </tbody>
   </table></div>
 </section>
 
 <section id="glue">
   <h2><span class="no">05</span>Glue logic</h2>
-  <p class="lede">The assign statements in top_wire, copied from rtl/top.sv. Line numbers on the left.</p>
-<pre><code><span class="cm"> 77</span>    assign if_pc_plus4 = if_pc + 32'd4;
-<span class="cm">124</span>        assign ex_opA=ex_AluSrcA?ex_pc:fwd_rd1;
-<span class="cm">125</span>        assign ex_opB=ex_AluSrc?ex_imm:fwd_rd2;
-<span class="cm">185</span>        assign wb_data=(wb_MemToReg)?wb_load_data:wb_Jump?wb_pc_plus4:wb_alu_res;
-<span class="cm">190</span>    assign dbg_pc      = 0;
-<span class="cm">191</span>    assign dbg_instr   = 0;
-<span class="cm">192</span>    assign dbg_reg_we  = 0;
-<span class="cm">193</span>    assign dbg_rd      = 0;
-<span class="cm">194</span>    assign dbg_wb_data = 0;
-<span class="cm">195</span>    assign halt        = 0;</code></pre>
-  <p class="src">The forwarding muxes, next-PC mux and flush are always_comb blocks, also in top.sv:</p>
-<pre><code><span class="cm">111</span>        always_comb begin
-<span class="cm">112</span>            case(fwd_a)
-<span class="cm">113</span>                2'b01:   fwd_rd1 = mem_alu_res;   // from EX/MEM
-<span class="cm">114</span>                2'b10:   fwd_rd1 = wb_data;       // from MEM/WB (mux output, not wb_alu_res)
-<span class="cm">115</span>                default: fwd_rd1 = ex_rd1;
-<span class="cm">116</span>            endcase
-<span class="cm">117</span>            case(fwd_b)
-<span class="cm">118</span>                2'b01:   fwd_rd2 = mem_alu_res;
-<span class="cm">119</span>                2'b10:   fwd_rd2 = wb_data;
-<span class="cm">120</span>                default: fwd_rd2 = ex_rd2;
-<span class="cm">121</span>            endcase
-<span class="cm">122</span>        end
+  <p class="lede">The assign statements in top_wire, copied from rtl/top.sv with the // *** change markers trimmed. Line numbers on the left.</p>
+<pre><code><span class="cm"> 86</span>    assign if_pc_plus4 = if_pc + 32'd4;
+<span class="cm"> 88</span>    assign id_target_ok=!(id_Branch&amp;id_Jump)&amp;&amp;((id_pc+id_imm)==id_pred_target);
+<span class="cm">143</span>        assign ex_opA=ex_AluSrcA?ex_pc:fwd_rd1;
+<span class="cm">144</span>        assign ex_opB=ex_AluSrc?ex_imm:fwd_rd2;
+<span class="cm">175</span>        assign ex_taken=ex_Jump|(ex_Branch&amp;ex_cmp);
+<span class="cm">176</span>        assign ex_target=(ex_Branch&amp;ex_Jump)?(ex_alu_res&amp;~32'd1):ex_alu_res;
+<span class="cm">179</span>        assign mispredict=(ex_taken!=ex_pred_taken)||(ex_taken&amp;&amp;!ex_target_ok);
+<span class="cm">180</span>        assign flush=mispredict;
+<span class="cm">220</span>        assign wb_data=(wb_MemToReg)?wb_load_data:wb_Jump?wb_pc_plus4:wb_alu_res;
+<span class="cm">225</span>    assign dbg_pc      = 0;
+<span class="cm">226</span>    assign dbg_instr   = 0;
+<span class="cm">227</span>    assign dbg_reg_we  = 0;
+<span class="cm">228</span>    assign dbg_rd      = 0;
+<span class="cm">229</span>    assign dbg_wb_data = 0;
+<span class="cm">230</span>    assign halt        = 0;</code></pre>
+  <p class="src">The forwarding muxes and the next-PC mux are always_comb blocks, also in top.sv. The old case on {ex_Branch, ex_Jump} is still in the file, commented out, at lines 147–172.</p>
+<pre><code><span class="cm">130</span>        always_comb begin
+<span class="cm">131</span>            case(fwd_a)
+<span class="cm">132</span>                2'b01:   fwd_rd1 = mem_alu_res;   // from EX/MEM
+<span class="cm">133</span>                2'b10:   fwd_rd1 = wb_data;       // from MEM/WB (mux output, not wb_alu_res)
+<span class="cm">134</span>                default: fwd_rd1 = ex_rd1;
+<span class="cm">135</span>            endcase
+<span class="cm">136</span>            case(fwd_b)
+<span class="cm">137</span>                2'b01:   fwd_rd2 = mem_alu_res;
+<span class="cm">138</span>                2'b10:   fwd_rd2 = wb_data;
+<span class="cm">139</span>                default: fwd_rd2 = ex_rd2;
+<span class="cm">140</span>            endcase
+<span class="cm">141</span>        end
 <span class="cm">   </span>
-<span class="cm">128</span>        always_comb begin
-<span class="cm">129</span>            unique case({ex_Branch,ex_Jump})
-<span class="cm">130</span>                2'b01:
-<span class="cm">131</span>                    next_pc=ex_alu_res;
-<span class="cm">132</span>                2'b10:
-<span class="cm">133</span>                    next_pc=ex_cmp?ex_alu_res:if_pc_plus4;
-<span class="cm">134</span>                2'b11:
-<span class="cm">135</span>                    next_pc=ex_alu_res&amp;~32'd1;
-<span class="cm">136</span>                default:
-<span class="cm">137</span>                    next_pc=if_pc_plus4;
-<span class="cm">138</span>            endcase
-<span class="cm">139</span>        end
-<span class="cm">   </span>
-<span class="cm">141</span>        always_comb begin
-<span class="cm">142</span>            unique case({ex_Branch,ex_Jump})
-<span class="cm">143</span>                2'b01:
-<span class="cm">144</span>                    flush=1'b1;
-<span class="cm">145</span>                2'b10:
-<span class="cm">146</span>                    flush=ex_cmp;
-<span class="cm">147</span>                2'b11:
-<span class="cm">148</span>                    flush=1'b1;
-<span class="cm">149</span>                default:
-<span class="cm">150</span>                    flush=1'b0;
-<span class="cm">151</span>            endcase
-<span class="cm">152</span>        end</code></pre>
+<span class="cm">182</span>        always_comb begin
+<span class="cm">183</span>            if(mispredict)
+<span class="cm">184</span>                next_pc=ex_taken?ex_target:ex_pc_plus4;
+<span class="cm">185</span>            else
+<span class="cm">186</span>                next_pc=if_pred_taken?if_pred_target:if_pc_plus4;
+<span class="cm">187</span>        end</code></pre>
 </section>
 
 <section id="open">
   <h2><span class="no">06</span>Open items</h2>
   <p class="lede">Things in the code that look unfinished or wrong, most urgent first.</p>
   <ol class="open">
-    <li><div><b>EX/MEM never loads mem_MemRead.</b><span class="sev bug">bug</span><p>top.sv:156–169 declares and resets mem_MemRead but leaves it out of the else branch, so it stays 0. Nothing reads it yet. A bus read strobe or a MEM-stage load forward built on it would silently never fire.</p></div></li>
-    <li><div><b>The debug ports are tied to 0.</b><span class="sev bug">bug</span><p>top.sv:190–195. tb_check.sv prints “FINAL PC” from dbg_pc, so it always shows 00000000. tb_wave.sv and tb_basic.sv log commits only when dbg_reg_we is 1, so the pipelined build logs nothing. Driving them from wb_RegWrite, wb_rd and wb_data would restore the commit log.</p></div></li>
-    <li><div><b>ECALL and EBREAK run as no-ops, and halt is 0.</b><span class="sev gap">gap</span><p>control.sv:50–52 leaves every output at 0 for opcode 1110011. riscv-tests needs a clean stop, and STATUS.md plans EBREAK as the halt.</p></div></li>
-    <li><div><b>Misaligned stores are dropped without a trace.</b><span class="sev gap">gap</span><p>data_mem.sv:20–29 skips SH with addr[0] = 1 and SW with addr[1:0] ≠ 00. There is no trap. Addresses past 1 KB wrap through addr[9:2], and fetches past 64 KB wrap through PC[15:2].</p></div></li>
+    <li><div><b>The debug ports are tied to 0.</b><span class="sev bug">bug</span><p>top.sv:225–230. tb_check.sv prints “FINAL PC” from dbg_pc, so it always shows 00000000. tb_wave.sv and tb_basic.sv log commits only when dbg_reg_we is 1, so the pipelined build logs nothing. Driving them from wb_RegWrite, wb_rd and wb_data would restore the commit log.</p></div></li>
+    <li><div><b>ECALL and EBREAK run as no-ops, and halt is 0.</b><span class="sev gap">gap</span><p>control.sv:50–52 leaves every output at 0 for opcode 1110011. riscv-tests works around this by reporting through a watched store, but compiled programs need a clean stop, and STATUS.md plans EBREAK as the halt.</p></div></li>
+    <li><div><b>Misaligned stores are dropped without a trace.</b><span class="sev gap">gap</span><p>data_mem.sv:20–29 skips SH with addr[0] = 1 and SW with addr[1:0] ≠ 00. There is no trap. Addresses past 1 KB wrap through addr[9:2], and fetches past 64 KB wrap through PC[15:2]. This is why ma_data in riscv-tests fails.</p></div></li>
     <li><div><b>MUL would decode as ADD.</b><span class="sev gap">gap</span><p>AluCtrl only sees funct7[5]. The M extension, needed for DOOM, uses funct7 = 0000001, so control has to look at funct7[0] before MUL and DIV land.</p></div></li>
-    <li><div><b>Stores stall on a load they do not need yet.</b><span class="sev gap">perf</span><p>hazard.sv:18 compares id_rs2 for stores, though store data is read in MEM. This costs 11% of cycles on memcpy_naive.</p></div></li>
-    <li><div><b>Flush and stall clear whole registers.</b><span class="sev gap">perf</span><p>top.sv:80 and top.sv:93 clear every bit of IF/ID and ID/EX, about 286 flip-flops of fanout. Clearing only the control bits brings it to 38 and recovers the Fmax lost when the register-file reset goes.</p></div></li>
-    <li><div><b>The docs describe the single-cycle wiring in places.</b><span class="sev doc">docs</span><p>ARCHITECTURE.md §3 says MemRead has no consumer; it now feeds hz as ex_MemRead. §6 says rs1 and rs2 ride ID/EX with no consumer; fwd uses them. §1 says pc_en is reserved; it carries ~stall.</p></div></li>
-    <li><div><b>A stale comment in control.sv.</b><span class="sev doc">docs</span><p>control.sv:98–99 describes the taken = Branch &amp; cmp bug. top.sv already avoids it with the case on {ex_Branch, ex_Jump}.</p></div></li>
+    <li><div><b>JALR is never predicted.</b><span class="sev gap">perf</span><p>bpu only trains on ex_Branch ^ ex_Jump, which is 0 for JALR, so every JALR, including every function return, flushes two instructions. call_ret spends 31% of its cycles on flushes. A small return-address stack would remove most of it.</p></div></li>
+    <li><div><b>Stores stall on a load they do not need yet.</b><span class="sev gap">perf</span><p>hazard.sv:18 compares id_rs2 for stores, though store data is read in MEM. This costs 14% of cycles on memcpy_naive.</p></div></li>
+    <li><div><b>Flush and stall clear whole registers.</b><span class="sev gap">perf</span><p>top.sv:91 and top.sv:108 clear every bit of IF/ID and ID/EX, about 353 flip-flops of fanout. Clearing only the control and prediction bits recovers the Fmax lost when the register-file reset goes.</p></div></li>
+    <li><div><b>Leftovers from the predictor change.</b><span class="sev doc">cleanup</span><p>ex_pred_target rides ID/EX (top.sv:113, 125) but nothing reads it since the target check moved to ID, so synthesis removes it. The old next-PC and flush blocks are still in top.sv:147–172, commented out.</p></div></li>
+    <li><div><b>The docs describe the single-cycle wiring in places.</b><span class="sev doc">docs</span><p>ARCHITECTURE.md §3 says MemRead has no consumer; it now feeds hz as ex_MemRead. §6 says rs1 and rs2 ride ID/EX with no consumer; fwd uses them. §1 says pc_en is reserved; it carries ~stall | flush.</p></div></li>
   </ol>
 </section>
 
-<footer><span>Source: Godrock45/RV32I-Custom-DOOMED--CPU, branch pipeline, commit e0307c3</span><span>Metrics from docs/METRICS.md, measured 2026-09-10</span></footer>
+<footer><span>Source: Godrock45/RV32I-Custom-DOOMED--CPU, branch main, rtl at commit a6b7a7b</span><span>CPI from results/cpi.txt, Fmax and area from results/synth.txt (2026-12-24 12:24), riscv-tests from results/riscv_tests.txt</span></footer>
 </div>
 
 <script>
@@ -796,8 +800,8 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
   CT.forEach(function(r){ CTL[r[0]] = {RegWrite:r[3],AluSrc:r[4],AluSrcA:r[5],MemRead:r[6],MemWrite:r[7],MemToReg:r[8],Branch:r[9],Jump:r[10]}; });
 
   // key groups for the tracer
-  var BASE = ['B_pc','w_pc','B_rom','w_instr','B_ifid','B_dec','w_opc','B_ctrl','w_cbus','B_idex','B_exmem','B_memwb','w_pcA','B_add','w_pc4a','B_npc','w_npc'];
-  var SEQ = ['w_pc4d','w_pc4m'];
+  var BASE = ['B_pc','w_pc','B_rom','w_instr','B_ifid','B_dec','w_opc','B_ctrl','w_cbus','B_idex','B_exmem','B_memwb','w_pcA','B_add','w_pc4a','B_npc','w_npc','w_pcbp','B_bp','B_pm','w_pmo','c_pcen'];
+  var SEQ = ['w_pc4d'];
   var FN = ['w_f3c','w_f7c'];
   var RS1 = ['w_rs1','B_rf','w_rd1id','w_rd1ex','B_fa','B_fwd','c_fa'];
   var RS2 = ['w_rs2','B_rf','w_rd2id','w_rd2ex','B_fb','B_fwd','c_fb'];
@@ -809,16 +813,18 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
   var WB_ALU = ['w_mwb','w_walu'];
   var WR = ['w_rdid','w_rdex','w_rdmem','w_rdwb','B_wbm','w_wbd','c_rw','B_rf','c_rail1','c_rail2'];
   var LINK = ['w_pc4if','w_pc4id','w_pc4ex','w_pc4mem','w_pc4wb','c_jwb'];
-  var REDIR = ['c_bj','B_flush','c_bjf','c_flush'];
+  // guess in IF, target check in ID, redirect check in EX
+  var PRED = ['w_ptk','w_ptg','B_ifidp','w_idpt','w_idptg','B_tc','w_tok','B_idexp','w_expt','w_extok','F_train'];
+  var REDIR = ['B_rd','c_bj','w_tgt','w_tkn','B_rm','w_redir','c_flush'];
   function cat(){ return [].concat.apply([], arguments); }
   var PATH = {
     R:     cat(BASE,SEQ,FN,RS1,RS2,OPA_R,OPB_R,EXE,WB_ALU,WR),
     IA:    cat(BASE,SEQ,FN,RS1,OPA_R,OPB_I,EXE,WB_ALU,WR),
     LD:    cat(BASE,SEQ,RS1,OPA_R,OPB_I,EXE,['w_maddr','B_mem','w_mdat','B_ext','w_mlo','w_f3id','w_f3ex','w_f3ext','w_mld','w_wld','c_m2r','B_hz'],WR),
     ST:    cat(BASE,SEQ,RS1,RS2,OPA_R,['w_frd2m'],OPB_I,EXE,['w_maddr','w_mrd2','B_mem','w_f3id','w_f3ex','w_f3mem','c_mw','c_rail1']),
-    BR:    cat(BASE,RS1,RS2,['w_frd1c','w_frd2c','B_cmp','w_f3id','w_f3cmp'],OPA_PC,OPB_I,['B_alu','c_actl','w_aluc','B_c','w_cmp','w_cmpf','w_cout','w_pc4d','w_pc4c'],REDIR),
-    JAL:   cat(BASE,OPA_PC,OPB_I,['B_alu','c_actl','w_alun'],REDIR,LINK,WR),
-    JALR:  cat(BASE,RS1,OPA_R,OPB_I,['B_alu','c_actl','w_alua','B_and'],REDIR,LINK,WR),
+    BR:    cat(BASE,SEQ,RS1,RS2,['w_frd1c','w_frd2c','B_cmp','w_f3id','w_f3cmp','w_cmp'],OPA_PC,OPB_I,['B_alu','c_actl','w_alut','w_pc4r'],PRED,REDIR),
+    JAL:   cat(BASE,SEQ,OPA_PC,OPB_I,['B_alu','c_actl','w_alut'],PRED,REDIR,LINK,WR),
+    JALR:  cat(BASE,SEQ,RS1,OPA_R,OPB_I,['B_alu','c_actl','w_alut','B_ifidp','w_idptg','B_tc','w_tok','B_idexp','w_extok'],REDIR,LINK,WR),
     LUI:   cat(BASE,SEQ,RS1,OPA_R,OPB_I,EXE,WB_ALU,WR),
     AUIPC: cat(BASE,SEQ,OPA_PC,OPB_I,EXE,WB_ALU,WR)
   };
@@ -841,13 +847,13 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
     lbu:  {cls:'LD', f:'I', fl:'I', hex:0x00804C83, asm:'lbu x25, 8(x0)', ac:'0000', rtl:"x25 ← {24'b0, M[x0 + 8][7:0]}",
            txt:'load_extend picks the byte lane from addr[1:0] and zero-fills because funct3 = 100. ex_MemRead = 1 arms the load-use check in hz.'},
     jalr: {cls:'JALR', f:'I', fl:'I', hex:0x00C28F67, asm:'jalr x30, 12(x5)', ac:'0000', rtl:'x30 ← PC + 4;  PC ← (x5 + 12) & ~1',
-           txt:'The ALU adds x5 and 12. {Branch,Jump} = 11 sends ex_alu_res & ~1 to the PC and flushes two younger instructions, and Jump picks wb_pc_plus4 as the link value.'},
+           txt:'The ALU adds x5 and 12, and the redirect logic clears bit 0 to form ex_target. The BTB never learns JALR and the ID target check is always 0 for it, so EX always redirects and flushes two younger instructions. Jump picks wb_pc_plus4 as the link value.'},
     sw:   {cls:'ST', f:'S', fl:'S', hex:0x01202023, asm:'sw x18, 0(x0)', ac:'0000', rtl:'M[x0 + 0] ← x18',
            txt:'The ALU forms the address and the store data is fwd_rd2, carried as mem_rd2. MemWrite = 1 with funct3 = 010 writes a whole word, and RegWrite = 0 keeps write-back idle.'},
     sb:   {cls:'ST', f:'S', fl:'S', hex:0x01400223, asm:'sb x20, 4(x0)', ac:'0000', rtl:'M[x0 + 4][7:0] ← x20[7:0]',
            txt:'funct3 = 000 writes one byte. addr[1:0] picks the lane inside the word.'},
     beq:  {cls:'BR', f:'B', fl:'B', hex:0x00108463, asm:'beq x1, x1, 8', ac:'0000', rtl:'if (x1 == x1) PC ← PC + 8',
-           txt:'The ALU computes the target, ex_pc + imm, while the comparator checks fwd_rd1 == fwd_rd2. If ex_cmp is 1, next_pc takes the target and flush clears IF/ID and ID/EX. If not, fetch continues at if_pc_plus4.'},
+           txt:'The BTB guessed in IF, and ID checked any guessed target against id_pc + id_imm. In EX the ALU computes the target, ex_pc + imm, while the comparator checks fwd_rd1 == fwd_rd2. A right guess costs nothing. A wrong one sends next_pc to ex_target if taken or ex_pc_plus4 if not, and flushes IF/ID and ID/EX. Either way EX trains the BTB.'},
     bltu: {cls:'BR', f:'B', fl:'B', hex:0x00B0E463, asm:'bltu x1, x11, 8', ac:'0000', rtl:'if (x1 <u x11) PC ← PC + 8',
            txt:'Same path as beq. funct3 = 110 makes the comparator do an unsigned less-than.'},
     lui:  {cls:'LUI', f:'U', fl:'U', hex:0xABCDE837, asm:'lui x16, 0xABCDE', ac:'0000', rtl:'x16 ← 0xABCDE000',
@@ -855,7 +861,7 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
     auipc:{cls:'AUIPC', f:'U', fl:'U', hex:0x00001897, asm:'auipc x17, 0x1', ac:'0000', rtl:'x17 ← PC + 0x1000',
            txt:'AluSrcA = 1 puts ex_pc on operand A. That one bit is the only control difference from lui.'},
     jal:  {cls:'JAL', f:'J', fl:'J', hex:0x00800EEF, asm:'jal x29, 8', ac:'0000', rtl:'x29 ← PC + 4;  PC ← PC + 8',
-           txt:'The ALU computes ex_pc + imm and {Branch,Jump} = 01 sends it to the PC, flushing two instructions. Jump picks wb_pc_plus4 for the link register.'}
+           txt:'The ALU computes ex_pc + imm. The first time, the BTB misses, so EX redirects to ex_target, flushes two instructions and fills the entry. After that IF fetches the target directly and nothing flushes. Jump picks wb_pc_plus4 for the link register.'}
   };
 
   var svg = $('#sch');
@@ -889,7 +895,7 @@ footer{padding:12px 22px;border-top:1px solid var(--ink);font-size:12px;color:va
     svg.classList.add('tracing');
 
     var c = CTL[d.cls];
-    var fl = d.cls === 'BR' ? 'ex_cmp' : (c.Jump ? '1' : '0');
+    var fl = (d.cls === 'BR' || d.cls === 'JAL') ? 'wrong guess' : (d.cls === 'JALR' ? '1' : '0');
     var val = {AluSrcA:'ex_AluSrcA = ' + c.AluSrcA, AluSrc:'ex_AluSrc = ' + c.AluSrc, AluCtrl:'ex_AluCtrl = ' + d.ac,
                MemWrite:'mem_MemWrite = ' + c.MemWrite, MemToReg:'wb_MemToReg = ' + c.MemToReg, JumpWB:'wb_Jump = ' + c.Jump,
                RegWrite:'wb_RegWrite = ' + c.RegWrite, BJ:'{ex_Branch,ex_Jump} = ' + c.Branch + c.Jump, stall:'stall = 0', flush:'flush = ' + fl};
