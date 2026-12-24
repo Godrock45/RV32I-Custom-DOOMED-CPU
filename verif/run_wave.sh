@@ -5,8 +5,12 @@
 # Note: rtl/ROM.sv is deliberately excluded -- ROM_demo.sv provides its own
 # ROME module holding the demo program, and two definitions would collide.
 set -e
+# First Python that runs. On Windows, "python" can be a Microsoft Store shortcut that only prints a message.
+PY=
+for c in python3 python py; do "$c" -c "" >/dev/null 2>&1 && { PY=$c; break; }; done
+[ -n "$PY" ] || { echo "Python 3 not found"; exit 1; }
 
-python gen_demo.py
+"$PY" gen_demo.py
 
 rm -f demo.vvp
 iverilog -g2012 -o demo.vvp \

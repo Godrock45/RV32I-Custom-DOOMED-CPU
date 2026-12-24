@@ -8,6 +8,10 @@
 # Usage:  cd verif/metrics && sh run_cpi.sh        ->  results/cpi.txt
 # Needs:  iverilog, python3, git
 set -e
+# First Python that runs. On Windows, "python" can be a Microsoft Store shortcut that only prints a message.
+PY=
+for c in python3 python py; do "$c" -c "" >/dev/null 2>&1 && { PY=$c; break; }; done
+[ -n "$PY" ] || { echo "Python 3 not found"; exit 1; }
 winpath() { (cd "$1" && (pwd -W 2>/dev/null || pwd)); }
 HERE=$(winpath "$(dirname "$0")")
 ROOT=$(winpath "$HERE/../..")
@@ -15,7 +19,7 @@ RTL="$ROOT/rtl"
 B="$HERE/build/cpi"
 rm -rf "$B"; mkdir -p "$B/sc"; cd "$B"
 
-python "$HERE/bench.py" > /dev/null
+"$PY" "$HERE/bench.py" > /dev/null
 for f in ALU.sv PC.sv control.sv cmp.sv data_mem.sv decoder.sv registers.sv top.sv; do
     git -C "$ROOT" show "v1.0-singlecycle:$f" > "sc/$f"
 done
@@ -38,8 +42,8 @@ tr -d '\r' < manifest.txt | while read name start halt es0 eds; do
 done
 
 # the directed verification program from verif/, whole program as the window
-H=$(PYTHONPATH="$ROOT/verif" PAD=0 python "$ROOT/verif/gen_test.py" | sed -n 's/.*(pc=0x\([0-9A-Fa-f]*\)).*/\1/p')
+H=$(PYTHONPATH="$ROOT/verif" PAD=0 "$PY" "$ROOT/verif/gen_test.py" | sed -n 's/.*(pc=0x\([0-9A-Fa-f]*\)).*/\1/p')
 measure directed_test ROM_test.sv 0 $((0x$H)) -1 -1
 
 mkdir -p "$ROOT/results"
-python "$HERE/cpi_table.py" perf_results.txt | tee "$ROOT/results/cpi.txt"
+"$PY" "$HERE/cpi_table.py" perf_results.txt | tee "$ROOT/results/cpi.txt"

@@ -226,13 +226,15 @@ These four wires flow against the pipeline, and they are where all the difficult
 - [x] boundary spec
 - [x] four pipeline registers
 - [x] write-first register file (covers RAW distance 3)
-- [x] branch/jump flush -- clears IF/ID and ID/EX on any PC redirect
+- [x] branch/jump flush -- clears IF/ID and ID/EX on a wrong guess
+- [x] branch predictor -- 64-entry branch target buffer, looked up in IF, trained from EX
 - [x] forwarding: EX/MEM to EX and MEM/WB to EX, EX/MEM taking priority
 - [x] load-use interlock -- freeze PC and IF/ID, bubble ID/EX
 - [x] `PAD=0` green
 
-New modules: `forward.sv` (forwarding unit), `hazard.sv` (load-use interlock).
-Flush is generated in `top.sv`, mirroring the `next_pc` case so the two cannot drift.
+New modules: `forward.sv` (forwarding unit), `hazard.sv` (load-use interlock),
+`bp.sv` (branch predictor). In `top.sv`, `flush` and the `next_pc` redirect both come from
+`mispredict`, so the two cannot drift.
 
 Test coverage added alongside: a load-use pair (the one case forwarding cannot fix)
 and a back-to-back double write (verifies EX/MEM beats MEM/WB). Both were confirmed

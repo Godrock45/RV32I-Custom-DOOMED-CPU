@@ -13,6 +13,7 @@ at every padding level.**
 |---|---|---|
 | Single-cycle RV32I, all 37 base integer instructions | `v1.0-singlecycle` | done, 43/43 |
 | 5-stage pipeline with forwarding and hazard detection | `v2.0-pipelined` | done, 46/46 |
+| Branch predictor, 64-entry branch target buffer | — | done, 46/46 plus 10 corner-case programs |
 | `riscv-tests` (`rv32ui`) | — | not started |
 | Memory map, framebuffer, timer | — | not started |
 | Run a game | — | not started |
@@ -28,7 +29,7 @@ single-core in-order machine with no caches.
 **Pipeline.** Five stages, four pipeline registers, and every hazard class
 handled:
 
-- branch and jump **flush** — clears IF/ID and ID/EX on any PC redirect
+- branch and jump **flush** — clears IF/ID and ID/EX when the predictor guessed wrong
 - **forwarding** — EX/MEM→EX and MEM/WB→EX, with EX/MEM taking priority
 - **write-first register file** — covers RAW at distance 3 without a bypass path
 - **load-use interlock** — freeze PC and IF/ID, bubble ID/EX, one cycle

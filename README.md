@@ -4,14 +4,15 @@ A 32-bit RISC-V processor written from scratch in SystemVerilog, built toward ru
 
 | Drawing | Top module | ISA | Timing | Rev · date |
 |---|---|---|---|---|
-| DOOMED RV32I Datapath | `top_wire` in [`rtl/top.sv`](rtl/top.sv), 11 instances | RV32I, 37 instructions | 5-stage pipeline: IF ID EX MEM WB | v2.0-pipelined, RTL at `e0307c3`, 2026-09-10 |
+| DOOMED RV32I Datapath | `top_wire` in [`rtl/top.sv`](rtl/top.sv), 12 instances | RV32I, 37 instructions | 5-stage pipeline: IF ID EX MEM WB | v2.0-pipelined plus branch predictor, 2026-12-24 |
 
-**Status:** all 37 RV32I base integer instructions pass the directed test, 46/46 assertions at every padding level.
+**Status:** all 37 RV32I base integer instructions pass the directed test, 46/46 assertions at every padding level. The branch predictor passes its 10 corner-case programs.
 **Next:** toolchain, `riscv-tests`, memory map and framebuffer, then DOOM.
 
 ```
-rtl/       12 SystemVerilog modules: the processor
-verif/     self-checking test harness; verif/metrics/ measures CPI, Fmax and area
+rtl/       13 SystemVerilog modules: the processor
+verif/     self-checking test harness; verif/bp/ tests the branch predictor;
+           verif/metrics/ measures CPI, Fmax and area
 results/   archived pass/fail tables, CPI and synthesis results
 docs/      architecture reference, test plan, status and roadmap, metrics
 ```
@@ -25,6 +26,8 @@ docs/      architecture reference, test plan, status and roadmap, metrics
 ![top_wire five-stage datapath: PC, instruction ROM, decoder, register file, forwarding and operand muxes, ALU, comparator, data memory, load extend and write-back mux, with control on top and next-PC logic below](docs/datapath.svg)
 
 **Fig. 1** `top_wire` is a classic five-stage pipeline. Control decodes once in ID, rides the pipeline registers, and every branch or jump resolves in EX.
+
+The drawing predates the branch predictor. `bpu` sits in IF next to the PC: it guesses `next_pc` from `if_pc`, and EX trains it and corrects wrong guesses.
 
 Data flows left to right. Control, hazard and forwarding units sit in the top band. Next-PC and flush logic sit in the bottom band. Write-back (`wb_data`, `wb_rd`, `wb_RegWrite`) and `next_pc` loop back on their own lanes.
 
@@ -48,9 +51,9 @@ The wires each instruction class uses in Fig. 1. Examples are words from the tes
 | I-arith | `addi x1, x0, 5` | `0x00500093` | `ex_rd1` on operand A, `ex_imm` on operand B, then write-back of `wb_alu_res`. | AluSrc 1. The decoder zeroes funct7 except for shifts, so `srai x14, x11, 1` (`0x4015D713`) still gets `1101` |
 | Load | `lw x21, 4(x0)` | `0x00402A83` | rs1 + imm forms `mem_alu_res`. Memory returns the word at `addr[9:2]`, `load_extend` picks the lane, and `wb_load_data` goes back to `rd`. | MemRead 1 arms the load-use check in `hz`. MemToReg 1. `lbu x25, 8(x0)` (`0x00804C83`) zero-fills one byte |
 | Store | `sw x18, 0(x0)` | `0x01202023` | rs1 + imm is the address. `fwd_rd2` rides EX/MEM as `mem_rd2` to the memory's `dat` port. | MemWrite 1, RegWrite 0. `sb x20, 4(x0)` (`0x01400223`) writes one lane picked by `addr[1:0]` |
-| Branch | `beq x1, x1, 8` | `0x00108463` | The ALU computes `ex_pc + imm` while the comparator checks `fwd_rd1` against `fwd_rd2`. `next_pc = ex_cmp ? ex_alu_res : if_pc_plus4`. | AluSrcA 1, AluSrc 1, `{Branch,Jump}` = 10, `flush = ex_cmp`. `bltu x1, x11, 8` (`0x00B0E463`) compares unsigned |
-| JAL | `jal x29, 8` | `0x00800EEF` | The ALU computes `ex_pc + imm` and it goes straight to the PC. `pc_plus4` rides to WB as the link value. | AluSrcA 1, `{Branch,Jump}` = 01, flush 1, Jump selects `wb_pc_plus4` |
-| JALR | `jalr x30, 12(x5)` | `0x00C28F67` | The ALU computes rs1 + imm. `& ~32'd1` clears bit 0 on the way to the PC. | `{Branch,Jump}` = 11, flush 1, Jump selects `wb_pc_plus4` |
+| Branch | `beq x1, x1, 8` | `0x00108463` | The ALU computes `ex_pc + imm` while the comparator checks `fwd_rd1` against `fwd_rd2`. A wrong guess redirects to `ex_alu_res` if taken, `ex_pc_plus4` if not. | AluSrcA 1, AluSrc 1, `{Branch,Jump}` = 10, flush only on a wrong guess. `bltu x1, x11, 8` (`0x00B0E463`) compares unsigned |
+| JAL | `jal x29, 8` | `0x00800EEF` | The ALU computes `ex_pc + imm` and the PC takes it if the predictor did not already. `pc_plus4` rides to WB as the link value. | AluSrcA 1, `{Branch,Jump}` = 01, flush only on a wrong guess, Jump selects `wb_pc_plus4` |
+| JALR | `jalr x30, 12(x5)` | `0x00C28F67` | The ALU computes rs1 + imm. `& ~32'd1` clears bit 0 on the way to the PC. | `{Branch,Jump}` = 11, never predicted so flush 1, Jump selects `wb_pc_plus4` |
 | LUI | `lui x16, 0xABCDE` | `0xABCDE837` | rs1 is `x0`, so the ALU computes `0 + imm` on the normal path. | AluSrcA 0, AluSrc 1 |
 | AUIPC | `auipc x17, 0x1` | `0x00001897` | `ex_pc` on operand A, `ex_imm` on operand B. | AluSrcA 1, the only bit that differs from LUI |
 
@@ -178,11 +181,15 @@ Why the wiring looks the way it does, and what each choice costs.
 
 **One ALU computes every PC-relative target.** JAL, branches and AUIPC set `AluSrcA = 1` to put `ex_pc` on operand A. The branch condition comes from the separate comparator, so the ALU is free on branches. Only PC + 4 has its own adder.
 
-*Trade-off:* branches resolve in EX. Each taken branch or jump flushes two instructions, which is 25–35% of cycles in ordinary loops.
+*Trade-off:* branches resolve in EX, so each wrong guess flushes two instructions.
 
-**`{Branch, Jump}` is the next-PC select, and flush copies it.** Two existing control bits pick among four sources. The flush block uses the same case on the same bits, so the redirect and the squash cannot drift apart.
+**Branches and JAL are predicted in IF.** `bp` is a 64-entry direct-mapped branch target buffer with 2-bit counters. A correct guess costs nothing. `flush` now means "guessed wrong", not "taken". On the benchmark loops, flushes fall from 14–28% of cycles to about 1–2%.
 
-*Trade-off:* the redirect loop runs forwarding, compare and next-PC in one cycle. That loop sets Fmax at 61.8–65.9 MHz on ECP5-85F speed grade 6.
+*Trade-off:* JALR is never predicted, so every function return still costs two cycles. `call_ret` spends 31% of its cycles there.
+
+**The predicted target is checked in ID, not EX.** A branch or JAL target is `pc + imm`, which ID already knows. EX only has to look at one bit, `ex_target_ok`.
+
+*Trade-off:* the predictor still costs clock speed. Fmax on ECP5-85F speed grade 6 went from 61.8–65.9 MHz to 46.0–47.9 MHz. See [`docs/METRICS.md`](docs/METRICS.md#25-with-the-branch-predictor--measured).
 
 **Jump doubles as the write-back select.** `Jump` is high for exactly JAL and JALR, the two instructions whose `rd` gets PC + 4. The write-back mux is a priority chain on `MemToReg`, then `Jump`.
 
@@ -202,7 +209,7 @@ Why the wiring looks the way it does, and what each choice costs.
 
 **The load-use interlock is one stall cycle.** `hz` stalls when the load in EX writes a register the ID instruction reads. PC and IF/ID hold, ID/EX takes a bubble, and the value arrives by MEM/WB forwarding.
 
-*Room to grow:* a store needs rs2 only in MEM. Forwarding load data there would remove the stall, 11% of cycles in `memcpy_naive`.
+*Room to grow:* a store needs rs2 only in MEM. Forwarding load data there would remove the stall, 14% of cycles in `memcpy_naive`.
 
 **Load extension sits outside the memory.** Sign and zero extension are instruction semantics, so `ext` lives on the CPU side. A future bus device returns a raw word and gets the same behaviour.
 
@@ -212,7 +219,7 @@ Why the wiring looks the way it does, and what each choice costs.
 
 ## 03 Against the single-cycle core
 
-`v1.0-singlecycle` is the verified single-cycle `top.sv` on `main`. `v2.0-pipelined` is this branch.
+Both columns are tags. The branch predictor came after `v2.0-pipelined`, so its numbers are not in this table.
 
 | | v1.0-singlecycle | v2.0-pipelined |
 |---|---|---|
@@ -255,16 +262,18 @@ Measurement method and the what-if builds: [`docs/METRICS.md`](docs/METRICS.md).
 | FENCE | `0001111` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | `1111` |
 | ECALL, EBREAK | `1110011` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | `1111` |
 
-### Next-PC select ([`top.sv:128`](rtl/top.sv#L128))
+### Next-PC select ([`top.sv:182`](rtl/top.sv#L182))
 
-| `{ex_Branch, ex_Jump}` | `next_pc` | `flush` | Used by |
-|---|---|---|---|
-| `00` | `if_pc_plus4` | 0 | everything else |
-| `01` | `ex_alu_res` | **1** | JAL |
-| `10` | `ex_cmp ? ex_alu_res : if_pc_plus4` | `ex_cmp` | B-type |
-| `11` | `ex_alu_res & ~32'd1` | **1** | JALR |
+| `mispredict` | then | `next_pc` | `flush` |
+|:-:|---|---|:-:|
+| 0 | `if_pred_taken = 0` | `if_pc_plus4` | 0 |
+| 0 | `if_pred_taken = 1` | `if_pred_target` | 0 |
+| **1** | `ex_taken = 1` | `ex_target` (JALR clears bit 0) | **1** |
+| **1** | `ex_taken = 0` | `ex_pc_plus4` | **1** |
 
-### Write-back select ([`top.sv:185`](rtl/top.sv#L185))
+`mispredict` is 1 when the direction was wrong, or the branch was taken to a target other than the predicted one.
+
+### Write-back select ([`top.sv:220`](rtl/top.sv#L220))
 
 | `wb_MemToReg` | `wb_Jump` | `wb_data` | Used by |
 |:-:|:-:|---|---|
@@ -299,12 +308,12 @@ Stores and branches also land on `wb_alu_res`, but `wb_RegWrite = 0` drops the w
 | `fwd_a` / `fwd_b` | `10` | `wb_data` | else `wb_RegWrite && wb_rd != 0 && wb_rd == ex_rs1` (or `ex_rs2`) |
 | `stall` | `1` | `hz` | `ex_MemRead && ex_rd != 0 && (ex_rd == id_rs1 \|\| ex_rd == id_rs2)` |
 
-### Pipeline registers ([`top.sv:79-182`](rtl/top.sv#L79-L182))
+### Pipeline registers ([`top.sv:89-217`](rtl/top.sv#L89-L217))
 
 | Register | Bits | Carries | Clears on | Holds on |
 |---|---|---|---|---|
-| IF/ID | 96 | `id_pc`, `id_pc_plus4`, `id_instr` | `rst`, `flush` | `stall` |
-| ID/EX | 190 | `ex_pc`, `ex_pc_plus4`, `ex_rd1`, `ex_rd2`, `ex_imm`, `ex_rs1`, `ex_rs2`, `ex_rd`, `ex_funct3`, `ex_AluCtrl`, 8 one-bit controls | `rst`, `flush`, `stall` | never |
+| IF/ID | 129 | `id_pc`, `id_pc_plus4`, `id_instr`, `id_pred_taken`, `id_pred_target` | `rst`, `flush` | `stall` |
+| ID/EX | 224 | `ex_pc`, `ex_pc_plus4`, `ex_rd1`, `ex_rd2`, `ex_imm`, `ex_rs1`, `ex_rs2`, `ex_rd`, `ex_funct3`, `ex_AluCtrl`, 8 one-bit controls, `ex_pred_taken`, `ex_pred_target`, `ex_target_ok` | `rst`, `flush`, `stall` | never |
 | EX/MEM | 109 | `mem_alu_res`, `mem_rd2`, `mem_pc_plus4`, `mem_rd`, `mem_funct3`, `mem_RegWrite`, `mem_MemRead`, `mem_MemWrite`, `mem_MemToReg`, `mem_Jump` | `rst` | never |
 | MEM/WB | 104 | `wb_alu_res`, `wb_load_data`, `wb_pc_plus4`, `wb_rd`, `wb_RegWrite`, `wb_MemToReg`, `wb_Jump` | `rst` | never |
 
@@ -312,7 +321,7 @@ Stores and branches also land on `wb_alu_res`, but `wb_RegWrite = 0` drops the w
 
 | Instance | Module | File | Role | Ports → top-level wires |
 |---|---|---|---|---|
-| `ad` | `PrgCo` | [`rtl/PC.sv`](rtl/PC.sv) | program counter, holds when `pc_en = 0` | `pc_en ← ~stall`, `next_pc ← next_pc`, `pc → if_pc` |
+| `ad` | `PrgCo` | [`rtl/PC.sv`](rtl/PC.sv) | program counter, holds when `pc_en = 0` | `pc_en ← ~stall \| flush`, `next_pc ← next_pc`, `pc → if_pc` |
 | `dc` | `ROME` | [`rtl/ROM.sv`](rtl/ROM.sv) | instruction ROM, async read | `PC ← if_pc`, `IR → if_instr` |
 | `tnt` | `decoder` | [`rtl/decoder.sv`](rtl/decoder.sv) | field slicing, immediate assembly | `instruction ← id_instr`; `opcode`, `funct3`, `funct7`, `rs1`, `rs2`, `rd`, `imm → id_*` |
 | `pnp` | `control` | [`rtl/control.sv`](rtl/control.sv) | opcode to 9 control signals | `Opcode`, `funct3`, `funct7 ← id_*`; `RegWrite … MemToReg → id_*` |
@@ -323,12 +332,13 @@ Stores and branches also land on `wb_alu_res`, but `wb_RegWrite = 0` drops the w
 | `ext` | `load_extend` | [`rtl/load_extend.sv`](rtl/load_extend.sv) | lane select, sign or zero extend | `mem_dat ← mem_dat`, `addr_lo ← mem_alu_res[1:0]`, `funct3 ← mem_funct3`, `load_data → mem_load_data` |
 | `hz` | `hazard` | [`rtl/hazard.sv`](rtl/hazard.sv) | load-use interlock | `ex_MemRead`, `ex_rd`, `id_rs1`, `id_rs2 → stall` |
 | `fwd` | `forward` | [`rtl/forward.sv`](rtl/forward.sv) | operand bypass select | `ex_rs1`, `ex_rs2`, `mem_rd`, `wb_rd`, `mem_RegWrite`, `wb_RegWrite → fwd_a`, `fwd_b` |
+| `bpu` | `bp` | [`rtl/bp.sv`](rtl/bp.sv) | branch target buffer, 64 entries, 2-bit counters | `if_pc → if_pred_taken`, `if_pred_target`; trained by `ex_pc`, `ex_taken`, `ex_target`, `ex_pred_taken` |
 
 ---
 
 ## 05 Glue logic
 
-The `assign` statements in `top_wire`, copied from [`rtl/top.sv`](rtl/top.sv) lines 77, 124–125, 185 and 190–195:
+The `assign` statements in `top_wire`, copied from [`rtl/top.sv`](rtl/top.sv) lines 86, 143–144, 220 and 225–230:
 
 ```systemverilog
     assign if_pc_plus4 = if_pc + 32'd4;
@@ -343,48 +353,24 @@ The `assign` statements in `top_wire`, copied from [`rtl/top.sv`](rtl/top.sv) li
     assign halt        = 0;
 ```
 
-The forwarding muxes, next-PC mux and flush are `always_comb` blocks, lines 111–152:
+The forwarding muxes are an `always_comb` block, lines 130–141. The branch check, flush and next-PC mux, lines 88 and 175–187, trimmed of comments:
 
 ```systemverilog
-        always_comb begin
-            case(fwd_a)
-                2'b01:   fwd_rd1 = mem_alu_res;   // from EX/MEM
-                2'b10:   fwd_rd1 = wb_data;       // from MEM/WB (mux output, not wb_alu_res)
-                default: fwd_rd1 = ex_rd1;
-            endcase
-            case(fwd_b)
-                2'b01:   fwd_rd2 = mem_alu_res;
-                2'b10:   fwd_rd2 = wb_data;
-                default: fwd_rd2 = ex_rd2;
-            endcase
-        end
+    assign id_target_ok=!(id_Branch&id_Jump)&&((id_pc+id_imm)==id_pred_target);
+
+        assign ex_taken=ex_Jump|(ex_Branch&ex_cmp);
+        assign ex_target=(ex_Branch&ex_Jump)?(ex_alu_res&~32'd1):ex_alu_res;
+        assign mispredict=(ex_taken!=ex_pred_taken)||(ex_taken&&!ex_target_ok);
+        assign flush=mispredict;
 
         always_comb begin
-            unique case({ex_Branch,ex_Jump})
-                2'b01:
-                    next_pc=ex_alu_res;
-                2'b10:
-                    next_pc=ex_cmp?ex_alu_res:if_pc_plus4;
-                2'b11:
-                    next_pc=ex_alu_res&~32'd1;
-                default:
-                    next_pc=if_pc_plus4;
-            endcase
-        end
-
-        always_comb begin
-            unique case({ex_Branch,ex_Jump})
-                2'b01:
-                    flush=1'b1;
-                2'b10:
-                    flush=ex_cmp;
-                2'b11:
-                    flush=1'b1;
-                default:
-                    flush=1'b0;        
-            endcase
+            if(mispredict)
+                next_pc=ex_taken?ex_target:ex_pc_plus4;
+            else
+                next_pc=if_pred_taken?if_pred_target:if_pc_plus4;
         end
 ```
+
 
 ---
 
@@ -392,15 +378,13 @@ The forwarding muxes, next-PC mux and flush are `always_comb` blocks, lines 111�
 
 Things in the code that look unfinished or wrong, most urgent first.
 
-1. **EX/MEM never loads `mem_MemRead`.** `bug` [`top.sv:156-169`](rtl/top.sv#L156-L169) declares and resets `mem_MemRead` but leaves it out of the else branch, so it stays 0. Nothing reads it yet. A bus read strobe or a MEM-stage load forward built on it would silently never fire.
-2. **The debug ports are tied to 0.** `bug` [`top.sv:190-195`](rtl/top.sv#L190-L195). `tb_check.sv` prints `FINAL PC` from `dbg_pc`, so it always shows `00000000`. `tb_wave.sv` and `tb_basic.sv` log commits only when `dbg_reg_we` is 1, so the pipelined build logs nothing. Driving them from `wb_RegWrite`, `wb_rd` and `wb_data` would restore the commit log.
-3. **ECALL and EBREAK run as no-ops, and `halt` is 0.** `gap` [`control.sv:50-52`](rtl/control.sv#L50-L52) leaves every output at 0 for opcode `1110011`. `riscv-tests` needs a clean stop, and [`STATUS.md`](docs/STATUS.md) plans EBREAK as the halt.
-4. **Misaligned stores are dropped without a trace.** `gap` [`data_mem.sv:20-29`](rtl/data_mem.sv#L20-L29) skips SH with `addr[0] = 1` and SW with `addr[1:0] != 00`. There is no trap. Addresses past 1 KB wrap through `addr[9:2]`, and fetches past 64 KB wrap through `PC[15:2]`.
-5. **MUL would decode as ADD.** `gap` `AluCtrl` only sees `funct7[5]`. The M extension, needed for DOOM, uses `funct7 = 0000001`, so `control` has to look at `funct7[0]` before MUL and DIV land.
-6. **Stores stall on a load they do not need yet.** `perf` [`hazard.sv:18`](rtl/hazard.sv#L18) compares `id_rs2` for stores, though store data is read in MEM. This costs 11% of cycles on `memcpy_naive`.
-7. **Flush and stall clear whole registers.** `perf` [`top.sv:80`](rtl/top.sv#L80) and [`top.sv:93`](rtl/top.sv#L93) clear every bit of IF/ID and ID/EX, about 286 flip-flops of fanout. Clearing only the control bits brings it to 38 and recovers the Fmax lost when the register-file reset goes.
-8. **The docs describe the single-cycle wiring in places.** `docs` [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) §3 says `MemRead` has no consumer; it now feeds `hz` as `ex_MemRead`. §6 says `rs1` and `rs2` ride ID/EX with no consumer; `fwd` uses them. §1 says `pc_en` is reserved; it carries `~stall`.
-9. **A stale comment in `control.sv`.** `docs` [`control.sv:98-99`](rtl/control.sv#L98-L99) describes the `taken = Branch & cmp` bug. `top.sv` already avoids it with the case on `{ex_Branch, ex_Jump}`.
+1. **The debug ports are tied to 0.** `bug` [`top.sv:225-230`](rtl/top.sv#L225-L230). `tb_check.sv` prints `FINAL PC` from `dbg_pc`, so it always shows `00000000`. `tb_wave.sv` and `tb_basic.sv` log commits only when `dbg_reg_we` is 1, so the pipelined build logs nothing. Driving them from `wb_RegWrite`, `wb_rd` and `wb_data` would restore the commit log.
+2. **ECALL and EBREAK run as no-ops, and `halt` is 0.** `gap` [`control.sv:50-52`](rtl/control.sv#L50-L52) leaves every output at 0 for opcode `1110011`. `riscv-tests` needs a clean stop, and [`STATUS.md`](docs/STATUS.md) plans EBREAK as the halt.
+3. **Misaligned stores are dropped without a trace.** `gap` [`data_mem.sv:20-29`](rtl/data_mem.sv#L20-L29) skips SH with `addr[0] = 1` and SW with `addr[1:0] != 00`. There is no trap. Addresses past 1 KB wrap through `addr[9:2]`, and fetches past 64 KB wrap through `PC[15:2]`.
+4. **MUL would decode as ADD.** `gap` `AluCtrl` only sees `funct7[5]`. The M extension, needed for DOOM, uses `funct7 = 0000001`, so `control` has to look at `funct7[0]` before MUL and DIV land.
+5. **Stores stall on a load they do not need yet.** `perf` [`hazard.sv:18`](rtl/hazard.sv#L18) compares `id_rs2` for stores, though store data is read in MEM. This costs 14% of cycles on `memcpy_naive`.
+6. **Flush and stall clear whole registers.** `perf` [`top.sv:91`](rtl/top.sv#L91) and [`top.sv:108`](rtl/top.sv#L108) clear every bit of IF/ID and ID/EX, about 353 flip-flops of fanout. Clearing only the control bits recovers the Fmax lost when the register-file reset goes.
+7. **The docs describe the single-cycle wiring in places.** `docs` [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) §3 says `MemRead` has no consumer; it now feeds `hz` as `ex_MemRead`. §6 says `rs1` and `rs2` ride ID/EX with no consumer; `fwd` uses them. §1 says `pc_en` is reserved; it carries `~stall | flush`.
 
 ---
 
@@ -419,6 +403,14 @@ checked 46 values, 0 failures
 ```
 
 `PAD=N sh run.sh` inserts N `nop`s after every instruction. A correct pipeline passes at every level, which turns padding into a bisector for hazard bugs. See [`results/README.md`](results/README.md).
+
+**Branch predictor suite** (directed test, 10 corner-case programs, and CPI against the core without a predictor):
+
+```sh
+cd verif/bp && python run_bp.py
+```
+
+Use `py` instead of `python` if Windows opens the Microsoft Store.
 
 **Waveform demo** (30-instruction program):
 
@@ -454,6 +446,7 @@ More docs: [architecture](docs/ARCHITECTURE.md) · [test plan](docs/TESTPLAN.md)
 - [x] Sub-word loads and stores with sign and zero extension
 - [x] Self-checking test harness, 46/46
 - [x] 5-stage pipeline: forwarding, load-use interlock, branch flush
+- [x] Branch prediction: 64-entry branch target buffer
 - [ ] Toolchain: `riscv-none-elf-gcc`, linker script, hex conversion
 - [ ] `ECALL` / `EBREAK` and minimal CSRs
 - [ ] `riscv-tests`: 40/40 `rv32ui`

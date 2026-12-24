@@ -11,6 +11,10 @@
 # Needs Yosys and nextpnr. If they are not installed, this works anywhere Python does:
 #   pip install yowasp-yosys yowasp-nextpnr-ecp5 yowasp-nextpnr-ice40
 set -e
+# First Python that runs. On Windows, "python" can be a Microsoft Store shortcut that only prints a message.
+PY=
+for c in python3 python py; do "$c" -c "" >/dev/null 2>&1 && { PY=$c; break; }; done
+[ -n "$PY" ] || { echo "Python 3 not found"; exit 1; }
 winpath() { (cd "$1" && (pwd -W 2>/dev/null || pwd)); }
 HERE=$(winpath "$(dirname "$0")")
 ROOT=$(winpath "$HERE/../..")
@@ -36,7 +40,7 @@ count() { awk -v k="$2" '$2 == k { print $1; f = 1; exit } END { if (!f) print 0
 for v in "$@"; do
     D="$HERE/build/synth/$v"
     rm -rf "$D"
-    python "$HERE/make_core.py" "$v" "$D" > /dev/null
+    "$PY" "$HERE/make_core.py" "$v" "$D" > /dev/null
     cd "$D"
 
     "$YOSYS" -q -l ecp5_yosys.log ecp5.ys

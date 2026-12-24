@@ -3,7 +3,8 @@
 What this core achieves today, where its limits come from, and what has to change
 for it to become a product.
 
-Measured on 2026-09-10 against `rtl/` at commit `be98a94` (the 5-stage pipeline).
+Measured on 2026-09-10 against `rtl/` at commit `be98a94` (the 5-stage pipeline, before
+the branch predictor). Section 2.5 has the numbers with the predictor.
 
 Every number below carries one of three labels:
 
@@ -139,6 +140,32 @@ The mix fractions are **assumptions**, typical of compiled integer code on a
 load-store ISA. They are not measured here, and the real figure needs the toolchain
 plus a benchmark such as CoreMark (section 8). The penalties they multiply are
 measured.
+
+### 2.5 With the branch predictor — MEASURED
+
+`rtl/bp.sv` is a 64-entry branch target buffer with 2-bit counters. CPI is from
+`run_cpi.sh`, Fmax and area from the last run in `results/synth.txt`, both on 2026-12-24.
+
+| workload | cycles before | cycles after | CPI before | **CPI after** |
+|---|---|---|---|---|
+| `alu_chain` | 121 | 121 | 1.000 | **1.000** |
+| `sum_unroll4` | 209 | 183 | 1.168 | **1.022** |
+| `memcpy_sched` | 513 | 391 | 1.326 | **1.010** |
+| `sum_sched` | 449 | 327 | 1.390 | **1.012** |
+| `memcpy_naive` | 577 | 455 | 1.491 | **1.176** |
+| `branchy` | 546 | 488 | 1.534 | **1.371** |
+| `sum_naive` | 513 | 391 | 1.588 | **1.211** |
+| `call_ret` | 355 | 235 | 2.178 | **1.442** |
+
+| ECP5-85F, speed grade 6, 4 seeds | before | after |
+|---|---|---|
+| Fmax | 61.8 – 65.9 MHz, median 64.6 | 46.0 – 47.9 MHz, median 47.5 |
+| Area | 3,931 LUT4 + 1,549 FF | 3,730 LUT4 + 1,772 FF |
+
+The predictor removes 11–34% of cycles on code with branches, and lowers the median
+clock by about 27%. At each design's top clock (DERIVED: cycles ÷ median Fmax), `call_ret`
+is about 10% faster, the rolled loops are within 8% either way, and `sum_unroll4` and
+`branchy` are about 20% slower. `alu_chain` has no branches, so it slows by the full clock loss.
 
 ---
 
@@ -475,7 +502,7 @@ the final writeback value at the end of MEM and registering it into MEM/WB takes
 that mux out of the loop as well. Both changes are needed to shorten EX, since each
 covers a path the other leaves in place.
 
-**Lever 5 — branch prediction.** Resolving in EX makes every taken branch cost two
+**Lever 5 — branch prediction.** *Built on 2026-12-24; results in section 2.5.* Resolving in EX makes every taken branch cost two
 cycles. A small branch target buffer with 2-bit counters fetches the predicted target
 in IF, so correct predictions cost nothing. With taken branches at 25–35% of loop
 cycles, this is the largest CPI lever available. The resolution stage still sets the
