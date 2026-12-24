@@ -6,11 +6,10 @@ set -e
 python gen_test.py
 
 rm -f check.vvp                      # never silently run a stale binary
+# Every module in rtl/ except ROM.sv: ROM_test.sv provides its own ROME.
 iverilog -g2012 -o check.vvp \
     ROM_test.sv tb_check.sv \
-    ../rtl/ALU.sv ../rtl/PC.sv ../rtl/control.sv ../rtl/cmp.sv \
-    ../rtl/data_mem.sv ../rtl/decoder.sv ../rtl/registers.sv \
-    ../rtl/load_extend.sv ../rtl/forward.sv ../rtl/hazard.sv ../rtl/top.sv \
+    $(ls ../rtl/*.sv | grep -v '/ROM.sv') \
     2>&1 | grep -v "sorry:" || true
 
 test -f check.vvp || { echo "COMPILE FAILED"; exit 1; }

@@ -3,3 +3,18 @@ baseline      ECP5-85F-6  LUT4=3931  FF=1549  LUTRAM=    Fmax MHz: 65.92
 baseline      iCE40-HX8K   LUT4=2972  Fmax MHz: 46.71
 baseline      generic      logic depth: 76 levels
 combo         ECP5-85F-6  LUT4=2233  FF=525   LUTRAM=32  Fmax MHz: 66.59
+# run_synth.sh  2026-12-24 11:20  ECP5 speed 6, seeds: 1 2 3 4
+baseline      ECP5-85F-6  LUT4=4513  FF=1744  LUTRAM=8   Fmax MHz: 41.74 43.47 39.87 41.99
+baseline      iCE40-HX8K   LUT4=3837  Fmax MHz: 34.50
+baseline      generic      logic depth: 87 levels
+combo         ECP5-85F-6  LUT4=2654  FF=720   LUTRAM=40  Fmax MHz: 44.39 44.25 44.21 43.20
+# run_synth.sh  2026-12-24 12:24  ECP5 speed 6, seeds: 1 2 3 4
+baseline      ECP5-85F-6  LUT4=3825  FF=1715  LUTRAM=8   Fmax MHz: 47.04 49.32 49.03 49.37
+baseline      iCE40-HX8K   LUT4=3817  Fmax MHz: 36.33
+baseline      generic      logic depth: 79 levels
+combo         ECP5-85F-6  LUT4=1908  FF=691   LUTRAM=40  Fmax MHz: 53.79 53.82 53.02 52.78
+# run_synth.sh  2026-12-24 12:32  ECP5 speed 6, seeds: 1 2 3 4
+baseline      ECP5-85F-6  LUT4=3730  FF=1772  LUTRAM=8   Fmax MHz: 47.34 47.59 47.88 45.99
+baseline      iCE40-HX8K   LUT4=3796  Fmax MHz: 38.85
+baseline      generic      logic depth: 79 levels
+combo         ECP5-85F-6  LUT4=2128  FF=748   LUTRAM=40  Fmax MHz: 53.84 50.07 52.01 53.32

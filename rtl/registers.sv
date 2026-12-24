@@ -11,8 +11,9 @@ module registers(
 );
 logic [31:0] registers[31:0];
 always_comb begin
-    rd1=(we&&rd==rs1&&rs1!=5'd0)?wd:registers[rs1];
-    rd2=(we&&rd==rs2&&rs2!=5'd0)?wd:registers[rs2];
+    // *** x0 reads 0 here, not from the array: without the reset loop registers[0] is never written
+    rd1=(rs1==5'd0)?32'd0:(we&&rd==rs1)?wd:registers[rs1];  // *** was (we&&rd==rs1&&rs1!=5'd0)?wd:registers[rs1]
+    rd2=(rs2==5'd0)?32'd0:(we&&rd==rs2)?wd:registers[rs2];  // *** was (we&&rd==rs2&&rs2!=5'd0)?wd:registers[rs2]
 end
 
 

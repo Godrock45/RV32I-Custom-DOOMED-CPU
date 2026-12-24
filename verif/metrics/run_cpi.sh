@@ -20,8 +20,7 @@ for f in ALU.sv PC.sv control.sv cmp.sv data_mem.sv decoder.sv registers.sv top.
     git -C "$ROOT" show "v1.0-singlecycle:$f" > "sc/$f"
 done
 
-PIPE="$RTL/ALU.sv $RTL/PC.sv $RTL/control.sv $RTL/cmp.sv $RTL/data_mem.sv $RTL/decoder.sv \
-      $RTL/registers.sv $RTL/load_extend.sv $RTL/forward.sv $RTL/hazard.sv $RTL/top.sv"
+PIPE=$(ls "$RTL"/*.sv | grep -v '/ROM.sv')   # the bench ROMs provide their own ROME
 SC="sc/ALU.sv sc/PC.sv sc/control.sv sc/cmp.sv sc/data_mem.sv sc/decoder.sv sc/registers.sv sc/top.sv"
 
 measure() {   # name rom start halt expected_s0 expected_dsum
